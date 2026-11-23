@@ -8,6 +8,8 @@ import {
   MAX_ROOM_CLIENTS,
   WORLD_BOUNDS,
   PLAYER_STATES,
+  MAX_ROPES,
+  ROPE_CONFIGS,
 } from "../shared/constants.js";
 import { sanitizeNickname, clampCoordinate } from "../shared/security.js";
 
@@ -90,6 +92,144 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     });
 
+    // DAY 9: Grab rope interaction (Max 5 players, server authority)
+    this.onMessage("grab_rope", (client, message?: { ropeIndex?: number }) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+
+      if (player.isHoldingRope) {
+        client.send("rope_grab_result", {
+          success: false,
+          reason: "이미 줄을 잡고 있습니다.",
+          ropeIndex: player.ropeIndex,
+        });
+        return;
+      }
+
+      // Collect occupied ropes
+      const occupiedRopes = new Map<number, string>();
+      for (const [sId, p] of this.state.players) {
+        if (p.isHoldingRope && p.ropeIndex >= 0 && p.ropeIndex < MAX_ROPES) {
+          occupiedRopes.set(p.ropeIndex, sId);
+        }
+      }
+
+      // Enforce 5 players maximum limit
+      if (occupiedRopes.size >= MAX_ROPES) {
+        client.send("rope_grab_result", {
+          success: false,
+          reason: "최대 5명까지만 줄을 잡을 수 있습니다.",
+        });
+        return;
+      }
+
+      let targetIndex = typeof message?.ropeIndex === "number" ? message.ropeIndex : -1;
+      if (targetIndex < 0 || targetIndex >= MAX_ROPES || occupiedRopes.has(targetIndex)) {
+        // Find first available slot (0 -> 1 -> 2 -> 3 -> 4)
+        for (let i = 0; i < MAX_ROPES; i++) {
+          if (!occupiedRopes.has(i)) {
+            targetIndex = i;
+            break;
+          }
+        }
+      }
+
+      if (targetIndex < 0 || targetIndex >= MAX_ROPES || occupiedRopes.has(targetIndex)) {
+        client.send("rope_grab_result", {
+          success: false,
+          reason: "사용 가능한 줄이 없습니다.",
+        });
+        return;
+      }
+
+      const ropeCfg = ROPE_CONFIGS[targetIndex];
+      player.isHoldingRope = true;
+      player.ropeIndex = targetIndex;
+      player.state = PLAYER_STATES.HOLDING_ROPE;
+      player.x = ropeCfg.x;
+      player.y = ropeCfg.y;
+      player.z = ropeCfg.z;
+      player.rotationY = 0; // Face north towards the bell
+
+      client.send("rope_grab_result", {
+        success: true,
+        ropeIndex: targetIndex,
+      });
+
+      this.broadcast("rope_state_changed", {
+        sessionId: client.sessionId,
+        action: "grab",
+        ropeIndex: targetIndex,
+      });
+    });
+
+    // DAY 9: Release rope interaction
+    this.onMessage("release_rope", (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || !player.isHoldingRope) return;
+
+      const prevIndex = player.ropeIndex;
+      player.isHoldingRope = false;
+      player.ropeIndex = -1;
+      player.state = PLAYER_STATES.IDLE;
+
+      client.send("rope_release_result", { success: true });
+
+      this.broadcast("rope_state_changed", {
+        sessionId: client.sessionId,
+        action: "release",
+        ropeIndex: prevIndex,
+      });
+    });
+
+    // DAY 10: 1-Player Bell Striking Timing Momentum Input
+    this.onMessage(
+      "bell_swing_input",
+      (client, message?: { swingStep?: number; quality?: string }) => {
+        const player = this.state.players.get(client.sessionId);
+        if (!player || !player.isHoldingRope) return;
+
+        const quality = message?.quality || "GOOD";
+        const step = message?.swingStep ?? 1;
+
+        // Broadcast swing event for cooperative and spectator visualization
+        this.broadcast("bell_swing_event", {
+          sessionId: client.sessionId,
+          nickname: player.nickname,
+          ropeIndex: player.ropeIndex,
+          swingStep: step,
+          quality,
+        });
+
+        // 4 swings required to strike the bell
+        if (step >= 4) {
+          this.state.bellRungCount += 1;
+          player.state = PLAYER_STATES.RINGING;
+
+          this.broadcast("bell_strike", {
+            sessionId: client.sessionId,
+            bellRungCount: this.state.bellRungCount,
+          });
+
+          // Automatically release rope after bell ringing is complete
+          this.clock.setTimeout(() => {
+            if (player.isHoldingRope) {
+              const releasedRope = player.ropeIndex;
+              player.isHoldingRope = false;
+              player.ropeIndex = -1;
+              player.state = PLAYER_STATES.IDLE;
+              client.send("rope_release_result", { success: true, autoReleased: true });
+              this.broadcast("rope_state_changed", {
+                sessionId: client.sessionId,
+                action: "release",
+                ropeIndex: releasedRope,
+              });
+            }
+          }, 1500);
+        }
+      }
+    );
+
     // Heartbeat clock for weather and server time
     this.clock.setInterval(() => {
       this.state.serverTime = Date.now();
@@ -123,6 +263,14 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   }
 
   onLeave(client: Client, code: CloseCode) {
+    const player = this.state.players.get(client.sessionId);
+    if (player && player.isHoldingRope) {
+      this.broadcast("rope_state_changed", {
+        sessionId: client.sessionId,
+        action: "release",
+        ropeIndex: player.ropeIndex,
+      });
+    }
     this.state.players.delete(client.sessionId);
   }
 

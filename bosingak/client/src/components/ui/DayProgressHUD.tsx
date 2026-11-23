@@ -102,6 +102,30 @@ const MILESTONES: DayItem[] = [
       "세션 ID 기반 고유 전통 색상 팔레트 및 행동 상태(State) 동기화",
     ],
   },
+  {
+    day: "DAY 9",
+    title: "줄 잡기 시스템",
+    status: "completed",
+    items: [
+      "종 주변 5개 타종 줄 상호작용 영역 및 반경 감지 알고리즘",
+      "상호작용 컨텍스트 안내 UI ([E] 키 잡기 / 참여 인원 실시간 표시)",
+      "E 키 / 클릭을 통한 줄 잡기 및 줄 놓기 (Escape/E 키 해제)",
+      "서버 및 클라이언트 권한 기반 최대 5명 동시 참여 제한 보장",
+      "줄 점유 상태별 3D 바닥 링 색상 피드백 (내 줄/타 플레이어/빈 줄)",
+    ],
+  },
+  {
+    day: "DAY 10",
+    title: "1인 종 치기",
+    status: "completed",
+    items: [
+      "타종 줄 잡기 위치 고정 및 종 방향(북쪽) 정렬 로직",
+      "디딤판 받침에 발을 딛고 체중을 싣는 전통 타종 기마자세 애니메이션",
+      "종 치기 준비 상태 및 4단계 반동 게이지 구슬 UI",
+      "진자형 왕복 인디케이터 & PERFECT / GOOD / MISS 타이밍 바 미니게임",
+      "스페이스바 반동 입력 시 당목 진폭 증가 및 4회 누적 시 대종 타종",
+    ],
+  },
 ];
 
 export const DayProgressHUD: React.FC = () => {
@@ -112,7 +136,7 @@ export const DayProgressHUD: React.FC = () => {
   return (
     <div className="milestone-hud-card">
       <div className="hud-header">
-        <h3 className="hud-title">📜 보신각 개발 일정 현황 (DAY 1 ~ DAY 8)</h3>
+        <h3 className="hud-title">📜 보신각 개발 일정 현황 (DAY 1 ~ DAY 10)</h3>
         <button className="hud-close-btn" onClick={() => setIsHelpOpen(false)}>
           ✕
         </button>

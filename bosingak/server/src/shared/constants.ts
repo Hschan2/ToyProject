@@ -37,3 +37,19 @@ export type PlayerStateKey = keyof typeof PLAYER_STATES;
 /** Maximum ropes available around the bell */
 export const MAX_ROPES = 5;
 
+export interface RopeConfig {
+  id: number;
+  label: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export const ROPE_CONFIGS: RopeConfig[] = [
+  { id: 0, label: "중앙 줄 (1인/메인)", x: 0, y: 2.02, z: 5.6 },
+  { id: 1, label: "좌측 1번 줄", x: -1.5, y: 2.02, z: 5.3 },
+  { id: 2, label: "우측 1번 줄", x: 1.5, y: 2.02, z: 5.3 },
+  { id: 3, label: "좌측 2번 줄", x: -2.8, y: 2.02, z: 5.8 },
+  { id: 4, label: "우측 2번 줄", x: 2.8, y: 2.02, z: 5.8 },
+];
+

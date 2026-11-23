@@ -5,14 +5,19 @@ import { ViewModeSelector } from "./components/ui/ViewModeSelector";
 import { AudioControl } from "./components/ui/AudioControl";
 import { ConnectionModal } from "./components/ui/ConnectionModal";
 import { DayProgressHUD } from "./components/ui/DayProgressHUD";
+import { RopeInteractionPrompt } from "./components/ui/RopeInteractionPrompt";
+import { BellTimingGame } from "./components/ui/BellTimingGame";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { useAudioStore } from "./store/useAudioStore";
+import { useBellStore } from "./store/useBellStore";
 import { colyseusManager } from "./network/colyseusClient";
 import "./App.css";
 
 export const App: React.FC = () => {
   const [isRinging, setIsRinging] = useState(false);
   const ringBellAudio = useAudioStore((state) => state.ringBell);
+  const isBellRingingStore = useBellStore((state) => state.isBellRinging);
+  const isHoldingRope = useBellStore((state) => state.isHoldingRope);
 
   // Auto-connect on startup with a default guest nickname
   useEffect(() => {
@@ -24,7 +29,7 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Handle bell strike from UI or hotkey (Space bar)
+  // Handle bell strike from UI or hotkey (Space bar) when not in mini-game
   const handleRingBell = useCallback(() => {
     ringBellAudio();
     setIsRinging(true);
@@ -34,30 +39,40 @@ export const App: React.FC = () => {
     }, 400);
   }, [ringBellAudio]);
 
-  // Spacebar key listener to strike bell
+  // Spacebar key listener for direct strike only when NOT participating in timing game
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space" && e.target === document.body) {
+      if (
+        e.code === "Space" &&
+        e.target === document.body &&
+        !isHoldingRope
+      ) {
         e.preventDefault();
         handleRingBell();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleRingBell]);
+  }, [handleRingBell, isHoldingRope]);
 
   return (
     <ErrorBoundary>
       <div className="app-container">
         {/* 3D WebGL Canvas Layer */}
         <div className="canvas-wrapper">
-          <BosingakCanvas isRinging={isRinging} />
+          <BosingakCanvas isRinging={isRinging || isBellRingingStore} />
         </div>
 
         {/* 2D Glassmorphism UI Overlay */}
         <div className="ui-overlay">
           {/* Top Navigation & Status */}
           <Header />
+
+          {/* DAY 9: Contextual Rope Interaction Prompt */}
+          <RopeInteractionPrompt />
+
+          {/* DAY 10: 1-Player Bell Striking Timing Mini-game */}
+          <BellTimingGame />
 
           {/* Milestone HUD Popup */}
           <DayProgressHUD />

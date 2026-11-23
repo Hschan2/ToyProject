@@ -123,30 +123,41 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         headRef.current.rotation.y = 0;
       }
     } else if (state === "HOLDING_ROPE" || state === "RINGING") {
-      // 3. Rope Holding / Bell Ringing Pose
-      leftLegRef.current.rotation.x = 0;
-      rightLegRef.current.rotation.x = 0;
+      // 3. Rope Holding / Bell Ringing Pose (DAY 10: 발을 받침에 거는 애니메이션 & 줄 잡기 포즈)
+      // Front foot stays planted, rear foot is braced back against the foothold base
+      leftLegRef.current.rotation.x = 0.12;
+      leftLegRef.current.position.z = 0.05;
 
-      const pull = state === "RINGING" ? Math.sin(walkProgress * 4) * 0.2 : 0;
+      // Rear foot firmly anchored back on the foot support
+      rightLegRef.current.rotation.x = -0.36;
+      rightLegRef.current.position.z = -0.16;
 
-      leftArmRef.current.rotation.x = -1.25 + pull;
-      leftArmRef.current.rotation.y = 0.3;
-      leftArmRef.current.rotation.z = 0;
+      const pull = state === "RINGING" ? Math.sin(walkProgress * 5) * 0.28 : 0;
 
-      rightArmRef.current.rotation.x = -1.25 + pull;
-      rightArmRef.current.rotation.y = -0.3;
-      rightArmRef.current.rotation.z = 0;
+      // Both arms reach forward-upward to grip the suspended bell rope
+      leftArmRef.current.rotation.x = -1.38 + pull;
+      leftArmRef.current.rotation.y = 0.32;
+      leftArmRef.current.rotation.z = -0.08;
 
-      bodyRef.current.position.y = 0;
-      bodyRef.current.rotation.x = state === "RINGING" ? -0.1 : 0;
+      rightArmRef.current.rotation.x = -1.38 + pull;
+      rightArmRef.current.rotation.y = -0.32;
+      rightArmRef.current.rotation.z = 0.08;
+
+      // Lowered center of gravity (기마 자세) & torso leaning back against the rope tension
+      bodyRef.current.position.y = -0.04;
+      bodyRef.current.rotation.x = state === "RINGING" ? -0.18 : 0.08;
+      bodyRef.current.rotation.z = 0;
 
       if (headRef.current) {
-        headRef.current.rotation.x = -0.15; // Looking up at bell
+        headRef.current.rotation.x = -0.22; // Looking upward toward the massive bell and striker
+        headRef.current.rotation.y = 0;
       }
     } else {
       // 4. Default Idle State (Calm breathing)
       leftLegRef.current.rotation.x = 0;
+      leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
+      rightLegRef.current.position.z = 0;
 
       const breath = Math.sin(idleProgress * 1.8) * 0.018;
       bodyRef.current.position.y = breath;

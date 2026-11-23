@@ -99,3 +99,32 @@ export const BELFRY_CONFIG = {
     ambientNight: "#0f172a",
   },
 } as const;
+
+/**
+ * 5 Pulling Ropes Configuration (타종 줄 및 손잡이 좌표)
+ * Max 5 players can simultaneously participate in bell ringing.
+ */
+export const MAX_ROPES = 5;
+
+export interface RopeConfig {
+  id: number;
+  label: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export const ROPE_CONFIGS: RopeConfig[] = [
+  { id: 0, label: "중앙 줄 (1인/메인)", x: 0, y: 2.02, z: 5.6 },
+  { id: 1, label: "좌측 1번 줄", x: -1.5, y: 2.02, z: 5.3 },
+  { id: 2, label: "우측 1번 줄", x: 1.5, y: 2.02, z: 5.3 },
+  { id: 3, label: "좌측 2번 줄", x: -2.8, y: 2.02, z: 5.8 },
+  { id: 4, label: "우측 2번 줄", x: 2.8, y: 2.02, z: 5.8 },
+];
+
+/** Interaction radius around rope grip marker (in meters) */
+export const ROPE_INTERACTION_RADIUS = 1.6;
+
+/** Number of successful momentum swings required to strike the bell */
+export const REQUIRED_SWINGS_TO_STRIKE = 4;
+

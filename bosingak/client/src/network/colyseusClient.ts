@@ -1,6 +1,7 @@
 import { ColyseusSDK, Callbacks, Room } from "@colyseus/sdk";
 import { SERVER_ENDPOINT, ROOM_NAME } from "../constants";
 import { useNetworkStore } from "../store/useNetworkStore";
+import { useBellStore, type TimingQuality } from "../store/useBellStore";
 import type { RemotePlayer } from "../types";
 
 class ColyseusClientManager {
@@ -66,6 +67,17 @@ class ColyseusClientManager {
         // Listen for realtime position and state property updates
         callbacks.onChange(player, () => {
           syncPlayer();
+          // Update rope occupation state in useBellStore
+          if (sessionId !== this.room?.sessionId) {
+            if (player.isHoldingRope && player.ropeIndex >= 0) {
+              useBellStore.getState().setOccupant(player.ropeIndex, {
+                sessionId,
+                nickname: player.nickname || "관람객",
+              });
+            } else {
+              useBellStore.getState().clearOccupantBySession(sessionId);
+            }
+          }
         });
       });
 
@@ -73,6 +85,43 @@ class ColyseusClientManager {
       callbacks.onRemove("players", (_player: any, key: any) => {
         const sessionId = String(key);
         useNetworkStore.getState().removePlayer(sessionId);
+        useBellStore.getState().clearOccupantBySession(sessionId);
+      });
+
+      // DAY 9 & 10: Register real-time bell and rope network event listeners
+      this.room.onMessage("rope_grab_result", (message: { success: boolean; ropeIndex?: number; reason?: string }) => {
+        if (message.success && typeof message.ropeIndex === "number") {
+          useBellStore.getState().setHoldingRope(true, message.ropeIndex);
+        } else {
+          console.warn("[ColyseusClientManager] Rope grab rejected:", message.reason);
+        }
+      });
+
+      this.room.onMessage("rope_release_result", (message: { success: boolean; autoReleased?: boolean }) => {
+        if (message.success) {
+          useBellStore.getState().setHoldingRope(false);
+        }
+      });
+
+      this.room.onMessage("rope_state_changed", (message: { sessionId: string; action: string; ropeIndex: number }) => {
+        const mySessionId = this.room?.sessionId;
+        if (message.sessionId !== mySessionId) {
+          if (message.action === "grab") {
+            const player = useNetworkStore.getState().players.get(message.sessionId);
+            useBellStore.getState().setOccupant(message.ropeIndex, {
+              sessionId: message.sessionId,
+              nickname: player?.nickname || "관람객",
+            });
+          } else if (message.action === "release") {
+            useBellStore.getState().clearOccupantBySession(message.sessionId);
+          }
+        }
+      });
+
+      this.room.onMessage("bell_strike", (message: { sessionId: string; bellRungCount: number }) => {
+        useNetworkStore.getState().incrementBellRung();
+        useBellStore.getState().setBellRungCount(message.bellRungCount);
+        useBellStore.getState().triggerBellStrike();
       });
 
       // Handle room leave
@@ -130,6 +179,54 @@ class ColyseusClientManager {
       this.room.send("set_nickname", newNickname);
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send nickname:", err);
+    }
+  }
+
+  /**
+   * DAY 9: Request to grab a rope slot
+   */
+  public grabRope(ropeIndex?: number) {
+    if (!this.room) {
+      // Offline fallback: grab immediately in local store
+      const target = typeof ropeIndex === "number" ? ropeIndex : 0;
+      useBellStore.getState().setHoldingRope(true, target);
+      return;
+    }
+    try {
+      this.room.send("grab_rope", { ropeIndex });
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to send grab_rope:", err);
+      // Fallback
+      useBellStore.getState().setHoldingRope(true, ropeIndex ?? 0);
+    }
+  }
+
+  /**
+   * DAY 9: Release currently held rope
+   */
+  public releaseRope() {
+    if (!this.room) {
+      // Offline fallback: release immediately in local store
+      useBellStore.getState().setHoldingRope(false);
+      return;
+    }
+    try {
+      this.room.send("release_rope");
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to send release_rope:", err);
+      useBellStore.getState().setHoldingRope(false);
+    }
+  }
+
+  /**
+   * DAY 10: Send bell swinging momentum input
+   */
+  public sendBellSwingInput(swingStep: number, quality: TimingQuality) {
+    if (!this.room) return;
+    try {
+      this.room.send("bell_swing_input", { swingStep, quality });
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to send bell_swing_input:", err);
     }
   }
 }
