@@ -149,7 +149,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.x = ropeCfg.x;
       player.y = ropeCfg.y;
       player.z = ropeCfg.z;
-      player.rotationY = 0; // Face north towards the bell
+      player.rotationY = Math.PI; // Face north (-Z) towards the bell
 
       client.send("rope_grab_result", {
         success: true,
@@ -213,11 +213,12 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
           // Automatically release rope after bell ringing is complete
           this.clock.setTimeout(() => {
-            if (player.isHoldingRope) {
-              const releasedRope = player.ropeIndex;
-              player.isHoldingRope = false;
-              player.ropeIndex = -1;
-              player.state = PLAYER_STATES.IDLE;
+            const currentPlayer = this.state.players.get(client.sessionId);
+            if (currentPlayer && currentPlayer.isHoldingRope) {
+              const releasedRope = currentPlayer.ropeIndex;
+              currentPlayer.isHoldingRope = false;
+              currentPlayer.ropeIndex = -1;
+              currentPlayer.state = PLAYER_STATES.IDLE;
               client.send("rope_release_result", { success: true, autoReleased: true });
               this.broadcast("rope_state_changed", {
                 sessionId: client.sessionId,

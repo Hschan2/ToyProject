@@ -2,7 +2,20 @@ import { ColyseusSDK, Callbacks, Room } from "@colyseus/sdk";
 import { SERVER_ENDPOINT, ROOM_NAME } from "../constants";
 import { useNetworkStore } from "../store/useNetworkStore";
 import { useBellStore, type TimingQuality } from "../store/useBellStore";
-import type { RemotePlayer } from "../types";
+import type { RemotePlayer, PlayerActionState } from "../types";
+
+interface SyncedPlayerSchema {
+  nickname?: string;
+  x?: number;
+  y?: number;
+  z?: number;
+  rotationY?: number;
+  state?: string;
+  isHoldingRope?: boolean;
+  ropeIndex?: number;
+  hasCandle?: boolean;
+  joinedAt?: number;
+}
 
 class ColyseusClientManager {
   private client: ColyseusSDK | null = null;
@@ -43,7 +56,8 @@ class ColyseusClientManager {
       const callbacks = Callbacks.get(this.room);
 
       // Listen for player additions and property changes
-      callbacks.onAdd("players", (player: any, key: any) => {
+      callbacks.onAdd("players", (rawPlayer: unknown, key: unknown) => {
+        const player = rawPlayer as SyncedPlayerSchema;
         const sessionId = String(key);
         const syncPlayer = () => {
           const remotePlayer: RemotePlayer = {
@@ -53,7 +67,7 @@ class ColyseusClientManager {
             y: player.y || 0,
             z: player.z || 0,
             rotationY: player.rotationY || 0,
-            state: player.state || "IDLE",
+            state: (player.state as PlayerActionState) || "IDLE",
             isHoldingRope: !!player.isHoldingRope,
             ropeIndex: player.ropeIndex ?? -1,
             hasCandle: !!player.hasCandle,
@@ -69,7 +83,7 @@ class ColyseusClientManager {
           syncPlayer();
           // Update rope occupation state in useBellStore
           if (sessionId !== this.room?.sessionId) {
-            if (player.isHoldingRope && player.ropeIndex >= 0) {
+            if (player.isHoldingRope && typeof player.ropeIndex === "number" && player.ropeIndex >= 0) {
               useBellStore.getState().setOccupant(player.ropeIndex, {
                 sessionId,
                 nickname: player.nickname || "관람객",
@@ -82,7 +96,7 @@ class ColyseusClientManager {
       });
 
       // Listen for player removals
-      callbacks.onRemove("players", (_player: any, key: any) => {
+      callbacks.onRemove("players", (_rawPlayer: unknown, key: unknown) => {
         const sessionId = String(key);
         useNetworkStore.getState().removePlayer(sessionId);
         useBellStore.getState().clearOccupantBySession(sessionId);
@@ -119,9 +133,9 @@ class ColyseusClientManager {
       });
 
       this.room.onMessage("bell_strike", (message: { sessionId: string; bellRungCount: number }) => {
+        const isSelf = message.sessionId === this.room?.sessionId;
         useNetworkStore.getState().incrementBellRung();
-        useBellStore.getState().setBellRungCount(message.bellRungCount);
-        useBellStore.getState().triggerBellStrike();
+        useBellStore.getState().syncRemoteBellStrike(message.bellRungCount, isSelf);
       });
 
       // Handle room leave
@@ -136,7 +150,7 @@ class ColyseusClientManager {
       });
 
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn("[ColyseusClientManager] Connection failed (server may be offline):", err);
       store.setConnectionError("서버에 연결할 수 없습니다. 오프라인 관람 모드로 진행합니다.");
       return false;

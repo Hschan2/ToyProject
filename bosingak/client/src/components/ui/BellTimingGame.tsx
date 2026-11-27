@@ -24,6 +24,15 @@ export const BellTimingGame: React.FC = () => {
   const animFrameRef = useRef<number | null>(null);
   const directionRef = useRef(1); // 1 = moving right, -1 = moving left
   const posRef = useRef(0.5);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   // Current rope info
   const ropeInfo = currentRopeIndex >= 0 ? ROPE_CONFIGS[currentRopeIndex] : null;
@@ -78,17 +87,17 @@ export const BellTimingGame: React.FC = () => {
     }
 
     setHitFeedback(quality);
-    setTimeout(() => {
+    if (feedbackTimerRef.current !== null) {
+      clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = setTimeout(() => {
+      feedbackTimerRef.current = null;
       setHitFeedback(null);
     }, 650);
 
-    const strikes = recordSwing(quality);
     const nextStep = swingStep + (quality !== "MISS" ? 1 : 0);
+    recordSwing(quality);
     colyseusManager.sendBellSwingInput(nextStep, quality);
-
-    if (strikes) {
-      // Bell struck!
-    }
   }, [isHoldingRope, isBellRinging, swingStep, recordSwing]);
 
   // Spacebar key listener for momentum input

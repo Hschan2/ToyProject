@@ -35,9 +35,24 @@ interface BellState {
   clearOccupantBySession: (sessionId: string) => void;
   recordSwing: (quality: TimingQuality) => boolean; // returns true if bell strikes
   triggerBellStrike: () => void;
+  syncRemoteBellStrike: (bellRungCount: number, isSelf: boolean) => void;
   resetSwingProgress: () => void;
   setBellRungCount: (count: number) => void;
   getOccupiedCount: () => number;
+}
+
+let bellRingingTimer: ReturnType<typeof setTimeout> | null = null;
+let autoReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearBellTimers() {
+  if (bellRingingTimer !== null) {
+    clearTimeout(bellRingingTimer);
+    bellRingingTimer = null;
+  }
+  if (autoReleaseTimer !== null) {
+    clearTimeout(autoReleaseTimer);
+    autoReleaseTimer = null;
+  }
 }
 
 const initialOccupied: Record<number, RopeOccupant | null> = {
@@ -65,6 +80,10 @@ export const useBellStore = create<BellState>((set, get) => ({
   setNearbyRope: (index) => set({ nearbyRopeIndex: index }),
 
   setHoldingRope: (holding, ropeIndex = -1) => {
+    if (autoReleaseTimer !== null) {
+      clearTimeout(autoReleaseTimer);
+      autoReleaseTimer = null;
+    }
     if (!holding) {
       set((state) => {
         const nextOccupied = { ...state.occupiedRopes };
@@ -162,6 +181,7 @@ export const useBellStore = create<BellState>((set, get) => ({
   },
 
   triggerBellStrike: () => {
+    clearBellTimers();
     soundManager.ringBell();
 
     set((state) => ({
@@ -172,17 +192,45 @@ export const useBellStore = create<BellState>((set, get) => ({
     }));
 
     // Reset bell ringing animation after impulse
-    setTimeout(() => {
+    bellRingingTimer = setTimeout(() => {
+      bellRingingTimer = null;
       set({ isBellRinging: false });
     }, 1200);
 
-    // Auto-release rope after bell ringing completes
-    setTimeout(() => {
+    // Auto-release rope after bell ringing completes (offline fallback)
+    autoReleaseTimer = setTimeout(() => {
+      autoReleaseTimer = null;
       const { isHoldingRope } = get();
       if (isHoldingRope) {
         get().setHoldingRope(false);
       }
     }, 2800);
+  },
+
+  syncRemoteBellStrike: (bellRungCount, isSelf) => {
+    if (isSelf) {
+      // Local sound & ringing animation were already triggered in recordSwing()
+      set({ bellRungCount });
+      return;
+    }
+
+    if (bellRingingTimer !== null) {
+      clearTimeout(bellRingingTimer);
+      bellRingingTimer = null;
+    }
+    soundManager.ringBell();
+
+    set({
+      isBellRinging: true,
+      bellRungCount,
+      swingMagnitude: 1.0,
+      feedbackMessage: "🔔 은은하고 웅장한 보신각 대종이 울려 퍼집니다...",
+    });
+
+    bellRingingTimer = setTimeout(() => {
+      bellRingingTimer = null;
+      set({ isBellRinging: false });
+    }, 1200);
   },
 
   resetSwingProgress: () =>

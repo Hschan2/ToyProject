@@ -131,39 +131,44 @@ describe("Bosingak Colyseus Server Test Suite", () => {
 
     // All 5 clients grab a rope
     for (let i = 0; i < 5; i++) {
+      const waitGrab = room.waitForMessage("grab_rope");
       clients[i].send("grab_rope", { ropeIndex: i });
-      await room.waitForNextMessage();
+      await waitGrab;
     }
 
-    // Verify all 5 have distinct ropes and HOLDING_ROPE state
+    // Verify all 5 have distinct ropes, HOLDING_ROPE state, and face north towards the bell
     const assignedRopes = new Set<number>();
     for (const [_, player] of room.state.players) {
       assert.strictEqual(player.isHoldingRope, true);
       assert.strictEqual(player.state, PLAYER_STATES.HOLDING_ROPE);
+      assert.strictEqual(player.rotationY, Math.PI, "Player faces north towards the bell");
       assignedRopes.add(player.ropeIndex);
     }
     assert.strictEqual(assignedRopes.size, 5, "All 5 rope slots are occupied");
 
     // 6th client joins and attempts to grab a rope
     const client6 = await colyseus.connectTo(room, { nickname: "대기자_6" });
+    const waitRejectedGrab = room.waitForMessage("grab_rope");
     client6.send("grab_rope");
-    await room.waitForNextMessage();
+    await waitRejectedGrab;
 
     const player6 = room.state.players.get(client6.sessionId);
     assert.strictEqual(player6?.isHoldingRope, false, "6th player cannot grab rope when 5 are holding");
     assert.strictEqual(player6?.ropeIndex, -1);
 
     // 1st client releases rope
+    const waitRelease = room.waitForMessage("release_rope");
     clients[0].send("release_rope");
-    await room.waitForNextMessage();
+    await waitRelease;
 
     const player1 = room.state.players.get(clients[0].sessionId);
     assert.strictEqual(player1?.isHoldingRope, false);
     assert.strictEqual(player1?.ropeIndex, -1);
 
     // 6th client can now grab the freed rope
+    const waitAcceptedGrab = room.waitForMessage("grab_rope");
     client6.send("grab_rope");
-    await room.waitForNextMessage();
+    await waitAcceptedGrab;
     assert.strictEqual(player6?.isHoldingRope, true);
     assert.strictEqual(player6?.ropeIndex, 0);
   });
@@ -172,25 +177,29 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     const room = await colyseus.createRoom<MyRoomState>("my_room", {});
     const client = await colyseus.connectTo(room, { nickname: "단독타종자" });
 
+    const waitGrab = room.waitForMessage("grab_rope");
     client.send("grab_rope", { ropeIndex: 0 });
-    await room.waitForNextMessage();
+    await waitGrab;
 
     const player = room.state.players.get(client.sessionId);
     assert.ok(player?.isHoldingRope);
     assert.strictEqual(player?.ropeIndex, 0);
+    assert.strictEqual(player?.rotationY, Math.PI);
 
     const initialBellCount = room.state.bellRungCount;
 
     // Send swing inputs step 1, 2, 3
     for (let step = 1; step <= 3; step++) {
+      const waitSwing = room.waitForMessage("bell_swing_input");
       client.send("bell_swing_input", { swingStep: step, quality: "GOOD" });
-      await room.waitForNextMessage();
+      await waitSwing;
       assert.strictEqual(room.state.bellRungCount, initialBellCount);
     }
 
     // Step 4 triggers the bell strike
+    const waitFinalSwing = room.waitForMessage("bell_swing_input");
     client.send("bell_swing_input", { swingStep: 4, quality: "PERFECT" });
-    await room.waitForNextMessage();
+    await waitFinalSwing;
 
     assert.strictEqual(room.state.bellRungCount, initialBellCount + 1, "Bell count increments at 4th swing");
     assert.strictEqual(player?.state, PLAYER_STATES.RINGING, "Player enters RINGING state");

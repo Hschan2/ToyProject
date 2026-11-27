@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PLAYER_CONFIG, ROPE_CONFIGS, ROPE_INTERACTION_RADIUS } from "../../../constants";
@@ -7,7 +7,8 @@ import { getTerrainHeight, resolveCollisions } from "../../../utils/terrainColli
 import { colyseusManager } from "../../../network/colyseusClient";
 import { useNetworkStore } from "../../../store/useNetworkStore";
 import { useBellStore } from "../../../store/useBellStore";
-import { CharacterModel, DEFAULT_PALETTES } from "./CharacterModel";
+import { CharacterModel } from "./CharacterModel";
+import { DEFAULT_PALETTES } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
 import { localPlayerState } from "./localPlayerState";
 import type { PlayerActionState } from "../../../types";
@@ -22,6 +23,7 @@ export const LocalPlayer: React.FC = () => {
   const vel = useRef(new THREE.Vector3(0, 0, 0));
   const rotationY = useRef(Math.PI); // Facing north (towards bell pavilion)
   const playerActionState = useRef<PlayerActionState>("IDLE");
+  const [actionState, setActionState] = useState<PlayerActionState>("IDLE");
 
   const walkProgress = useRef(0);
   const idleProgress = useRef(0);
@@ -90,8 +92,11 @@ export const LocalPlayer: React.FC = () => {
       pos.current.y = THREE.MathUtils.lerp(pos.current.y, rope.y, dt * 10);
       pos.current.z = THREE.MathUtils.lerp(pos.current.z, rope.z, dt * 10);
 
-      // Face the bell pavilion (North: rotationY = 0)
-      rotationY.current = THREE.MathUtils.lerp(rotationY.current, 0, dt * 12);
+      // Face the bell pavilion (North / -Z: rotationY = Math.PI)
+      let diff = Math.PI - rotationY.current;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      rotationY.current += diff * Math.min(1, dt * 12);
 
       vel.current.set(0, 0, 0);
       playerActionState.current = isBellRinging ? "RINGING" : "HOLDING_ROPE";
@@ -188,6 +193,11 @@ export const LocalPlayer: React.FC = () => {
       }
     }
 
+    // Update React state only on action state transitions so CharacterModel & Nameplate re-render
+    if (playerActionState.current !== actionState) {
+      setActionState(playerActionState.current);
+    }
+
     // Apply to 3D Group
     groupRef.current.position.copy(pos.current);
     groupRef.current.rotation.y = rotationY.current;
@@ -224,15 +234,13 @@ export const LocalPlayer: React.FC = () => {
   return (
     <group ref={groupRef} name="LocalPlayer">
       <CharacterModel
-        state={playerActionState.current}
-        walkProgress={walkProgress.current}
-        idleProgress={idleProgress.current}
+        state={actionState}
         palette={DEFAULT_PALETTES.local}
         isLocal
       />
       <PlayerNameplate
         nickname={nickname || "관람객"}
-        state={playerActionState.current}
+        state={actionState}
         isLocal
       />
     </group>

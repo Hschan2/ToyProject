@@ -119,3 +119,28 @@ test("Bell System (DAY 10): 1-Player swing momentum accumulation and bell strike
   // Cleanup
   store.setHoldingRope(false);
 });
+
+test("Bell System (DAY 10): Server bell strike sync avoids double-counting self strikes", () => {
+  const store = useBellStore.getState();
+  store.setBellRungCount(0);
+  store.setHoldingRope(true, 0);
+
+  // Simulate 4 local swings completing strike (bellRungCount becomes 1)
+  store.recordSwing("PERFECT");
+  store.recordSwing("PERFECT");
+  store.recordSwing("PERFECT");
+  store.recordSwing("PERFECT");
+  assert.strictEqual(useBellStore.getState().bellRungCount, 1);
+
+  // Server echoes bell_strike for self with bellRungCount: 1 -> must NOT double-increment to 2
+  store.syncRemoteBellStrike(1, true);
+  assert.strictEqual(useBellStore.getState().bellRungCount, 1);
+
+  // Remote player strikes bell -> updates to server count 2 and triggers ringing state
+  store.syncRemoteBellStrike(2, false);
+  assert.strictEqual(useBellStore.getState().bellRungCount, 2);
+  assert.strictEqual(useBellStore.getState().isBellRinging, true);
+
+  // Cleanup
+  store.setHoldingRope(false);
+});

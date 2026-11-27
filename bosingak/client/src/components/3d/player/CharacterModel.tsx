@@ -2,50 +2,10 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { PlayerActionState } from "../../../types";
-
-export interface CharacterPalette {
-  robe: string;
-  sash: string;
-  trim: string;
-}
-
-export const DEFAULT_PALETTES: Record<string, CharacterPalette> = {
-  local: {
-    robe: "#1e3a5f", // Deep Royal Indigo Hanbok
-    sash: "#cda043", // Golden Dancheong belt
-    trim: "#ffffff", // Pure white dongjeong collar
-  },
-  emerald: {
-    robe: "#164e43",
-    sash: "#e2b866",
-    trim: "#ffffff",
-  },
-  crimson: {
-    robe: "#5f1e24",
-    sash: "#e8c37b",
-    trim: "#ffffff",
-  },
-  purple: {
-    robe: "#3e245a",
-    sash: "#dfb05b",
-    trim: "#ffffff",
-  },
-  charcoal: {
-    robe: "#2a2d34",
-    sash: "#2dd4bf",
-    trim: "#ffffff",
-  },
-  amber: {
-    robe: "#5a3d1e",
-    sash: "#f1c40f",
-    trim: "#ffffff",
-  },
-};
+import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 
 interface CharacterModelProps {
   state?: PlayerActionState | string;
-  walkProgress?: number;
-  idleProgress?: number;
   palette?: CharacterPalette;
   isLocal?: boolean;
 }
@@ -57,8 +17,6 @@ interface CharacterModelProps {
  */
 export const CharacterModel: React.FC<CharacterModelProps> = ({
   state = "IDLE",
-  walkProgress = 0,
-  idleProgress = 0,
   palette = DEFAULT_PALETTES.local,
   isLocal = false,
 }) => {
@@ -69,39 +27,56 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
 
-  // Procedural skeletal animation updates
-  useFrame(() => {
+  const walkPhaseRef = useRef(0);
+  const idlePhaseRef = useRef(0);
+  const ringPhaseRef = useRef(0);
+
+  // Procedural skeletal animation updates at 60fps without requiring parent re-renders
+  useFrame((_, delta) => {
     if (!bodyRef.current || !leftArmRef.current || !rightArmRef.current || !leftLegRef.current || !rightLegRef.current) {
       return;
     }
 
+    const dt = Math.min(delta, 0.1);
+
     if (state === "WALKING") {
+      walkPhaseRef.current += dt * 10;
+      const phase = walkPhaseRef.current;
+
       // 1. Walking Cycle (Limbs swing in counter-phase)
-      const legSwing = Math.sin(walkProgress) * 0.65;
-      const armSwing = Math.sin(walkProgress) * 0.55;
+      const legSwing = Math.sin(phase) * 0.65;
+      const armSwing = Math.sin(phase) * 0.55;
 
       leftLegRef.current.rotation.x = legSwing;
+      leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = -legSwing;
+      rightLegRef.current.position.z = 0;
 
       leftArmRef.current.rotation.x = -armSwing;
+      leftArmRef.current.rotation.y = 0;
       leftArmRef.current.rotation.z = 0.08;
 
       rightArmRef.current.rotation.x = armSwing;
+      rightArmRef.current.rotation.y = 0;
       rightArmRef.current.rotation.z = -0.08;
 
       // Vertical bounce & torso tilt
-      bodyRef.current.position.y = Math.abs(Math.sin(walkProgress * 2)) * 0.06;
+      bodyRef.current.position.y = Math.abs(Math.sin(phase * 2)) * 0.06;
       bodyRef.current.rotation.x = 0.06;
-      bodyRef.current.rotation.z = Math.sin(walkProgress) * 0.03;
+      bodyRef.current.rotation.z = Math.sin(phase) * 0.03;
 
       if (headRef.current) {
         headRef.current.rotation.x = -0.03;
-        headRef.current.rotation.y = Math.sin(walkProgress) * 0.04;
+        headRef.current.rotation.y = Math.sin(phase) * 0.04;
       }
     } else if (state === "PRAYING") {
+      idlePhaseRef.current += dt * 1.5;
+
       // 2. Prayer Pose (Hands joined at chest level, head bowed gently)
       leftLegRef.current.rotation.x = 0;
+      leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
+      rightLegRef.current.position.z = 0;
 
       // Fold arms to chest
       leftArmRef.current.rotation.x = -0.9;
@@ -113,7 +88,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.z = 0.2;
 
       // Torso & head calm breathing
-      const breath = Math.sin(idleProgress * 1.5) * 0.015;
+      const breath = Math.sin(idlePhaseRef.current * 1.5) * 0.015;
       bodyRef.current.position.y = breath;
       bodyRef.current.rotation.x = 0.04;
       bodyRef.current.rotation.z = 0;
@@ -132,7 +107,12 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.rotation.x = -0.36;
       rightLegRef.current.position.z = -0.16;
 
-      const pull = state === "RINGING" ? Math.sin(walkProgress * 5) * 0.28 : 0;
+      if (state === "RINGING") {
+        ringPhaseRef.current += dt * 12;
+      } else {
+        ringPhaseRef.current = 0;
+      }
+      const pull = state === "RINGING" ? Math.sin(ringPhaseRef.current) * 0.28 : 0;
 
       // Both arms reach forward-upward to grip the suspended bell rope
       leftArmRef.current.rotation.x = -1.38 + pull;
@@ -153,28 +133,31 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         headRef.current.rotation.y = 0;
       }
     } else {
+      idlePhaseRef.current += dt * 1.5;
+      const idlePhase = idlePhaseRef.current;
+
       // 4. Default Idle State (Calm breathing)
       leftLegRef.current.rotation.x = 0;
       leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
       rightLegRef.current.position.z = 0;
 
-      const breath = Math.sin(idleProgress * 1.8) * 0.018;
+      const breath = Math.sin(idlePhase * 1.8) * 0.018;
       bodyRef.current.position.y = breath;
       bodyRef.current.rotation.x = 0;
       bodyRef.current.rotation.z = 0;
 
       leftArmRef.current.rotation.x = 0;
       leftArmRef.current.rotation.y = 0;
-      leftArmRef.current.rotation.z = 0.06 + Math.sin(idleProgress * 1.2) * 0.02;
+      leftArmRef.current.rotation.z = 0.06 + Math.sin(idlePhase * 1.2) * 0.02;
 
       rightArmRef.current.rotation.x = 0;
       rightArmRef.current.rotation.y = 0;
-      rightArmRef.current.rotation.z = -0.06 - Math.sin(idleProgress * 1.2) * 0.02;
+      rightArmRef.current.rotation.z = -0.06 - Math.sin(idlePhase * 1.2) * 0.02;
 
       if (headRef.current) {
         headRef.current.rotation.x = 0;
-        headRef.current.rotation.y = Math.sin(idleProgress * 0.8) * 0.05;
+        headRef.current.rotation.y = Math.sin(idlePhase * 0.8) * 0.05;
       }
     }
   });

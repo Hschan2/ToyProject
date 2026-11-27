@@ -2,7 +2,8 @@ import React, { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useNetworkStore } from "../../../store/useNetworkStore";
-import { CharacterModel, DEFAULT_PALETTES, type CharacterPalette } from "./CharacterModel";
+import { CharacterModel } from "./CharacterModel";
+import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
 import type { RemotePlayer as RemotePlayerType } from "../../../types";
 
@@ -32,9 +33,6 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
   const rotationY = useRef(player.rotationY || 0);
   const targetRotationY = useRef(player.rotationY || 0);
 
-  const walkProgress = useRef(0);
-  const idleProgress = useRef(0);
-
   const palette = useMemo(() => getPaletteForSession(player.sessionId), [player.sessionId]);
 
   // Update target when props change
@@ -48,7 +46,6 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     const dt = Math.min(delta, 0.1);
 
     // Smoothly interpolate position towards network target
-    const distSq = pos.current.distanceToSquared(targetPos.current);
     pos.current.lerp(targetPos.current, dt * 10);
 
     // Smoothly interpolate rotation
@@ -60,14 +57,6 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     // Apply to group
     groupRef.current.position.copy(pos.current);
     groupRef.current.rotation.y = rotationY.current;
-
-    // Drive animations based on movement or remote state
-    const isMoving = distSq > 0.005 || player.state === "WALKING";
-    if (isMoving) {
-      walkProgress.current += dt * 8.0;
-    } else {
-      idleProgress.current += dt * 1.5;
-    }
   });
 
   const displayState = player.state || "IDLE";
@@ -76,8 +65,6 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     <group ref={groupRef} name={`RemotePlayer-${player.sessionId}`}>
       <CharacterModel
         state={displayState}
-        walkProgress={walkProgress.current}
-        idleProgress={idleProgress.current}
         palette={palette}
         isLocal={false}
       />

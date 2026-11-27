@@ -1022,8 +1022,8 @@ body, html, #root {
 
 .zone.perfect-zone {
   position: absolute;
-  left: 32%;
-  right: 32%;
+  left: 36.36%;
+  right: 36.36%;
   height: 100%;
   background: linear-gradient(135deg, rgba(245, 197, 66, 0.6), rgba(217, 119, 6, 0.6));
   box-shadow: 0 0 16px rgba(245, 197, 66, 0.5);

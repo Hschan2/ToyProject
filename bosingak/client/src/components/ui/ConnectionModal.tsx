@@ -8,7 +8,9 @@ export const ConnectionModal: React.FC = () => {
   const { showNicknameModal, setShowNicknameModal } = useUIStore();
   const { isConnected, isConnecting, connectionError, nickname } = useNetworkStore();
 
-  const [inputName, setInputName] = useState(nickname || `관람객_${Math.floor(1000 + Math.random() * 9000)}`);
+  const [inputName, setInputName] = useState(
+    () => nickname || `관람객_${Math.floor(1000 + Math.random() * 9000)}`
+  );
   const [validationError, setValidationError] = useState<string | null>(null);
 
   if (!showNicknameModal) return null;

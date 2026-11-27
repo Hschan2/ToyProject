@@ -59,13 +59,13 @@ export const Header: React.FC = () => {
           </span>
         </div>
 
-        {/* DAY 1-5 Milestone HUD Toggle */}
+        {/* DAY 1-10 Milestone HUD Toggle */}
         <button
           className={`hud-toggle-btn ${isHelpOpen ? "active" : ""}`}
           onClick={() => setIsHelpOpen(!isHelpOpen)}
           title="개발 현황 및 안내"
         >
-          📋 개발 일정 (DAY 1~5)
+          📋 개발 일정 (DAY 1~10)
         </button>
       </div>
     </header>
