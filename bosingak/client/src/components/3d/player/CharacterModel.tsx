@@ -2,12 +2,14 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { PlayerActionState } from "../../../types";
+import type { PrayerType } from "../../../types";
 import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 
 interface CharacterModelProps {
   state?: PlayerActionState | string;
   palette?: CharacterPalette;
   isLocal?: boolean;
+  prayerType?: PrayerType | "";
 }
 
 /**
@@ -19,6 +21,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
   state = "IDLE",
   palette = DEFAULT_PALETTES.local,
   isLocal = false,
+  prayerType = "",
 }) => {
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -78,13 +81,20 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.rotation.x = 0;
       rightLegRef.current.position.z = 0;
 
-      // Fold arms to chest
-      leftArmRef.current.rotation.x = -0.9;
-      leftArmRef.current.rotation.y = 0.65;
+      // Small pose variations make the selected prayer style visible to others.
+      const prayerPose = {
+        BUDDHIST: { x: -1.05, y: 0.34 },
+        PROTESTANT: { x: -0.82, y: 0.55 },
+        CATHOLIC: { x: -0.96, y: 0.44 },
+        EYES_CLOSED: { x: -0.9, y: 0.65 },
+        GENERAL: { x: -0.72, y: 0.62 },
+      }[prayerType || "GENERAL"];
+      leftArmRef.current.rotation.x = prayerPose.x;
+      leftArmRef.current.rotation.y = prayerPose.y;
       leftArmRef.current.rotation.z = -0.2;
 
-      rightArmRef.current.rotation.x = -0.9;
-      rightArmRef.current.rotation.y = -0.65;
+      rightArmRef.current.rotation.x = prayerPose.x;
+      rightArmRef.current.rotation.y = -prayerPose.y;
       rightArmRef.current.rotation.z = 0.2;
 
       // Torso & head calm breathing
@@ -191,11 +201,11 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           </mesh>
 
           {/* Cute stylized eyes */}
-          <mesh position={[-0.07, 0.07, 0.19]}>
+          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[-0.07, 0.07, 0.19]}>
             <sphereGeometry args={[0.024, 12, 12]} />
             <meshBasicMaterial color="#1a1a1a" />
           </mesh>
-          <mesh position={[0.07, 0.07, 0.19]}>
+          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[0.07, 0.07, 0.19]}>
             <sphereGeometry args={[0.024, 12, 12]} />
             <meshBasicMaterial color="#1a1a1a" />
           </mesh>

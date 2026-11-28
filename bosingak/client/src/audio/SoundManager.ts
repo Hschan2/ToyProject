@@ -207,6 +207,70 @@ class SoundManager {
       osc.stop(now + decay + 0.1);
     });
   }
+
+  /**
+   * Plays subtle wooden rope-swing / timing judgment sound feedback (DAY 11)
+   */
+  public playSwingFeedback(quality: "PERFECT" | "GOOD" | "MISS") {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    if (quality === "PERFECT") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523.25, now); // C5
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    } else if (quality === "GOOD") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.1);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    } else {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    }
+
+    osc.connect(gain);
+    if (this.masterGain) {
+      gain.connect(this.masterGain);
+    }
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  /**
+   * Plays a gentle calming wooden chime when entering prayer (DAY 13)
+   */
+  public playPrayerChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(392.0, now); // G4
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+
+    osc.connect(gain);
+    if (this.masterGain) {
+      gain.connect(this.masterGain);
+    }
+    osc.start(now);
+    osc.stop(now + 1.25);
+  }
 }
 
 export const soundManager = new SoundManager();

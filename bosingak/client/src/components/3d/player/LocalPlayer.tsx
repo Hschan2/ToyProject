@@ -7,6 +7,7 @@ import { getTerrainHeight, resolveCollisions } from "../../../utils/terrainColli
 import { colyseusManager } from "../../../network/colyseusClient";
 import { useNetworkStore } from "../../../store/useNetworkStore";
 import { useBellStore } from "../../../store/useBellStore";
+import { usePrayerStore } from "../../../store/usePrayerStore";
 import { CharacterModel } from "./CharacterModel";
 import { DEFAULT_PALETTES } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
@@ -17,6 +18,7 @@ export const LocalPlayer: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
   const keysRef = useKeyboardControls();
   const nickname = useNetworkStore((state) => state.nickname);
+  const prayerType = usePrayerStore((state) => state.prayerType);
 
   // Position, velocity, rotation vectors (persistent across frames)
   const pos = useRef(new THREE.Vector3(...PLAYER_CONFIG.spawnPosition));
@@ -101,6 +103,10 @@ export const LocalPlayer: React.FC = () => {
       vel.current.set(0, 0, 0);
       playerActionState.current = isBellRinging ? "RINGING" : "HOLDING_ROPE";
       idleProgress.current += dt * 1.5;
+    } else if (usePrayerStore.getState().isPraying) {
+      vel.current.set(0, 0, 0);
+      playerActionState.current = "PRAYING";
+      bellStore.setNearbyRope(null);
     } else {
       // -------------------------------------------------------------
       // Normal Free Movement & Nearby Rope Proximity Detection
@@ -225,7 +231,8 @@ export const LocalPlayer: React.FC = () => {
           pos.current.y,
           pos.current.z,
           rotationY.current,
-          playerActionState.current
+          playerActionState.current,
+          prayerType || ""
         );
       }
     }
@@ -235,6 +242,7 @@ export const LocalPlayer: React.FC = () => {
     <group ref={groupRef} name="LocalPlayer">
       <CharacterModel
         state={actionState}
+        prayerType={prayerType || ""}
         palette={DEFAULT_PALETTES.local}
         isLocal
       />

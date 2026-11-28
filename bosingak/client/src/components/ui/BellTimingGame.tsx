@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useBellStore, type TimingQuality } from "../../store/useBellStore";
 import { ROPE_CONFIGS, REQUIRED_SWINGS_TO_STRIKE, MAX_ROPES } from "../../constants";
 import { colyseusManager } from "../../network/colyseusClient";
+import { computePendulumNeedlePosition, judgeTimingPosition } from "../../utils/bellTiming";
 
 /**
  * DAY 10: 1인 종 치기 타이밍 바 미니게임 UI (Bell Timing Mini-game)
@@ -16,13 +17,18 @@ export const BellTimingGame: React.FC = () => {
   const isBellRinging = useBellStore((state) => state.isBellRinging);
   const recordSwing = useBellStore((state) => state.recordSwing);
   const getOccupiedCount = useBellStore((state) => state.getOccupiedCount);
+  const coopRoundId = useBellStore((state) => state.coopRoundId);
+  const coopCycleStartTime = useBellStore((state) => state.coopCycleStartTime);
+  const coopActive = useBellStore((state) => state.coopActive);
+  const hasSubmittedRound = useBellStore((state) => state.hasSubmittedRound);
+  const coopParticipants = useBellStore((state) => state.coopParticipants);
+  const markLocalRoundSubmitted = useBellStore((state) => state.markLocalRoundSubmitted);
 
   // Moving needle position (0.0 to 1.0)
   const [needlePos, setNeedlePos] = useState(0.5);
   const [hitFeedback, setHitFeedback] = useState<TimingQuality | null>(null);
 
   const animFrameRef = useRef<number | null>(null);
-  const directionRef = useRef(1); // 1 = moving right, -1 = moving left
   const posRef = useRef(0.5);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -41,24 +47,8 @@ export const BellTimingGame: React.FC = () => {
   useEffect(() => {
     if (!isHoldingRope || isBellRinging) return;
 
-    let lastTime = performance.now();
-    // Speed increases slightly with momentum
-    const baseSpeed = 0.95 + swingStep * 0.18;
-
-    const tick = (now: number) => {
-      const deltaSec = (now - lastTime) / 1000;
-      lastTime = now;
-
-      posRef.current += directionRef.current * baseSpeed * deltaSec;
-
-      if (posRef.current >= 1.0) {
-        posRef.current = 1.0;
-        directionRef.current = -1;
-      } else if (posRef.current <= 0.0) {
-        posRef.current = 0.0;
-        directionRef.current = 1;
-      }
-
+    const tick = () => {
+      posRef.current = computePendulumNeedlePosition(Date.now(), coopCycleStartTime, swingStep);
       setNeedlePos(posRef.current);
       animFrameRef.current = requestAnimationFrame(tick);
     };
@@ -70,21 +60,14 @@ export const BellTimingGame: React.FC = () => {
         cancelAnimationFrame(animFrameRef.current);
       }
     };
-  }, [isHoldingRope, isBellRinging, swingStep]);
+  }, [isHoldingRope, isBellRinging, swingStep, coopCycleStartTime]);
 
   // Handle Swing Momentum Input
   const handleStrikeInput = useCallback(() => {
-    if (!isHoldingRope || isBellRinging) return;
+    if (!isHoldingRope || isBellRinging || hasSubmittedRound) return;
 
     const currentPos = posRef.current;
-    // Perfect Zone: 0.44 to 0.56 (Center 12%)
-    // Good Zone: 0.30 to 0.70 (Surrounding 40%)
-    let quality: TimingQuality = "MISS";
-    if (currentPos >= 0.44 && currentPos <= 0.56) {
-      quality = "PERFECT";
-    } else if (currentPos >= 0.28 && currentPos <= 0.72) {
-      quality = "GOOD";
-    }
+    const quality: TimingQuality = judgeTimingPosition(currentPos);
 
     setHitFeedback(quality);
     if (feedbackTimerRef.current !== null) {
@@ -95,14 +78,17 @@ export const BellTimingGame: React.FC = () => {
       setHitFeedback(null);
     }, 650);
 
-    const nextStep = swingStep + (quality !== "MISS" ? 1 : 0);
-    recordSwing(quality);
-    colyseusManager.sendBellSwingInput(nextStep, quality);
-  }, [isHoldingRope, isBellRinging, swingStep, recordSwing]);
+    if (coopActive) {
+      markLocalRoundSubmitted(quality);
+    } else {
+      recordSwing(quality);
+    }
+    colyseusManager.sendBellSwingInput(swingStep, quality, coopRoundId, currentPos);
+  }, [isHoldingRope, isBellRinging, hasSubmittedRound, coopActive, swingStep, coopRoundId, recordSwing, markLocalRoundSubmitted]);
 
   // Spacebar key listener for momentum input
   useEffect(() => {
-    if (!isHoldingRope) return;
+    if (!isHoldingRope || hasSubmittedRound) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space") {
@@ -113,7 +99,7 @@ export const BellTimingGame: React.FC = () => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isHoldingRope, handleStrikeInput]);
+  }, [isHoldingRope, hasSubmittedRound, handleStrikeInput]);
 
   if (!isHoldingRope) return null;
 
@@ -165,6 +151,16 @@ export const BellTimingGame: React.FC = () => {
           </span>
         </div>
 
+        {coopActive && coopParticipants.length > 0 && (
+          <div className="coop-participant-status" aria-live="polite">
+            {coopParticipants.map((participant) => (
+              <span key={participant.sessionId} className={participant.quality ? `submitted ${participant.quality.toLowerCase()}` : "waiting"}>
+                {participant.nickname}: {participant.quality || "입력 대기"}
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Timing Bar & Moving Needle Indicator */}
         <div className="timing-bar-wrapper">
           <div className="timing-track">
@@ -207,10 +203,12 @@ export const BellTimingGame: React.FC = () => {
           <button
             className={`swing-action-btn ${isBellRinging ? "ringing" : ""}`}
             onClick={handleStrikeInput}
-            disabled={isBellRinging}
+            disabled={isBellRinging || (coopActive && hasSubmittedRound)}
           >
             {isBellRinging ? (
               <span>🔔 대종이 웅장하게 울려 퍼지는 중...</span>
+            ) : coopActive && hasSubmittedRound ? (
+              <span>다른 참여자의 입력을 기다리는 중…</span>
             ) : (
               <>
                 <span className="space-key">SPACE</span>

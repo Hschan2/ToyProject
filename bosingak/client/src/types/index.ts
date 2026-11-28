@@ -2,6 +2,13 @@
  * Core Types & Interfaces for Bosingak
  */
 
+export type PrayerType =
+  | "EYES_CLOSED"
+  | "BUDDHIST"
+  | "PROTESTANT"
+  | "CATHOLIC"
+  | "GENERAL";
+
 export interface RemotePlayer {
   sessionId: string;
   nickname: string;
@@ -10,6 +17,7 @@ export interface RemotePlayer {
   z: number;
   rotationY: number;
   state: string;
+  prayerType: PrayerType | "";
   isHoldingRope: boolean;
   ropeIndex: number;
   hasCandle: boolean;
@@ -22,6 +30,8 @@ export type PlayerActionState =
   | "PRAYING"
   | "HOLDING_ROPE"
   | "RINGING";
+
+export type TimingQuality = "PERFECT" | "GOOD" | "MISS";
 
 export type WeatherType = "CLEAR" | "CLOUDY" | "RAIN" | "SNOW";
 

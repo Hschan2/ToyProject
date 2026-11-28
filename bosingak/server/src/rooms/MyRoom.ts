@@ -1,4 +1,4 @@
-import { Room, Client, CloseCode, type StepContext } from "colyseus";
+import { Room, Client, CloseCode, type Delayed, type StepContext } from "colyseus";
 import { MyRoomState, Player, MoveInput } from "./schema/MyRoomState.js";
 import { stepEntity } from "../shared/movement.js";
 import {
@@ -8,9 +8,14 @@ import {
   MAX_ROOM_CLIENTS,
   WORLD_BOUNDS,
   PLAYER_STATES,
+  VALID_PRAYER_TYPES,
   MAX_ROPES,
   ROPE_CONFIGS,
+  REQUIRED_SWINGS_TO_STRIKE,
+  TIMING_CONFIG,
+  type TimingQuality,
 } from "../shared/constants.js";
+import { evaluateServerTimingWithTolerance } from "../shared/bellTiming.js";
 import { sanitizeNickname, clampCoordinate } from "../shared/security.js";
 
 interface JoinOptions {
@@ -24,6 +29,23 @@ interface UpdatePositionMessage {
   z?: number;
   rotationY?: number;
   state?: string;
+  prayerType?: string;
+}
+
+interface BellSwingInputMessage {
+  roundId?: number;
+  swingStep?: number;
+  needlePos?: number;
+  quality?: string;
+}
+
+interface SwingSubmission {
+  sessionId: string;
+  nickname: string;
+  ropeIndex: number;
+  quality: TimingQuality;
+  needlePos: number;
+  timedOut?: boolean;
 }
 
 export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
@@ -41,9 +63,183 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
   private joinCount = 0;
 
+  // DAY 11 & 12: Cooperative Bell Ringing Round State
+  private roundActive = false;
+  private cycleStartTime = 0;
+  private isBellStriking = false;
+  private roundParticipants = new Set<string>();
+  private roundSubmissions = new Map<string, SwingSubmission>();
+  private collectTimer: Delayed | null = null;
+  private autoReleaseTimer: Delayed | null = null;
+
+  private clearCollectTimer() {
+    if (this.collectTimer) {
+      this.collectTimer.clear();
+      this.collectTimer = null;
+    }
+  }
+
+  private clearAutoReleaseTimer() {
+    if (this.autoReleaseTimer) {
+      this.autoReleaseTimer.clear();
+      this.autoReleaseTimer = null;
+    }
+  }
+
+  private getRopeHolders(): Array<{ sessionId: string; player: Player }> {
+    const holders: Array<{ sessionId: string; player: Player }> = [];
+    for (const [sessionId, player] of this.state.players) {
+      if (player.isHoldingRope && player.ropeIndex >= 0 && player.ropeIndex < MAX_ROPES) {
+        holders.push({ sessionId, player });
+      }
+    }
+    holders.sort((a, b) => a.player.ropeIndex - b.player.ropeIndex);
+    return holders;
+  }
+
+  private buildCoopRoundPayload() {
+    const holders = this.getRopeHolders();
+    return {
+      active: this.roundActive,
+      roundId: this.state.coopRoundId,
+      swingStep: this.state.swingStep,
+      cycleStartTime: this.cycleStartTime,
+      serverNow: Date.now(),
+      participantCount: holders.length,
+      participants: holders.map(({ sessionId, player }) => ({
+        sessionId,
+        nickname: player.nickname,
+        ropeIndex: player.ropeIndex,
+      })),
+    };
+  }
+
+  private startNewCoopRound(preserveStep = true) {
+    this.clearCollectTimer();
+    this.roundSubmissions.clear();
+
+    const holders = this.getRopeHolders();
+    if (holders.length === 0 || this.isBellStriking) {
+      this.roundActive = false;
+      this.roundParticipants.clear();
+      if (!preserveStep) {
+        this.state.swingStep = 0;
+      }
+      this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+      return;
+    }
+
+    this.state.coopRoundId += 1;
+    this.roundActive = true;
+    this.cycleStartTime = Date.now();
+    this.roundParticipants = new Set(holders.map((h) => h.sessionId));
+    this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+  }
+
+  private resolveCoopRound(timedOut = false) {
+    this.clearCollectTimer();
+    if (!this.roundActive) return;
+
+    const results: SwingSubmission[] = [];
+    for (const sessionId of this.roundParticipants) {
+      const sub = this.roundSubmissions.get(sessionId);
+      if (sub) {
+        results.push(sub);
+      } else {
+        const player = this.state.players.get(sessionId);
+        if (player && player.isHoldingRope) {
+          results.push({
+            sessionId,
+            nickname: player.nickname,
+            ropeIndex: player.ropeIndex,
+            quality: "MISS",
+            needlePos: 0,
+            timedOut,
+          });
+        }
+      }
+    }
+
+    if (results.length === 0) {
+      this.startNewCoopRound(false);
+      return;
+    }
+
+    const allSucceeded = results.every((r) => r.quality !== "MISS");
+
+    if (allSucceeded) {
+      this.state.swingStep = Math.min(REQUIRED_SWINGS_TO_STRIKE, this.state.swingStep + 1);
+      const bellStrike = this.state.swingStep >= REQUIRED_SWINGS_TO_STRIKE;
+
+      this.broadcast("coop_round_result", {
+        roundId: this.state.coopRoundId,
+        success: true,
+        swingStep: this.state.swingStep,
+        results,
+        bellStrike,
+      });
+
+      if (bellStrike) {
+        this.isBellStriking = true;
+        this.roundActive = false;
+        this.state.bellRungCount += 1;
+
+        const holders = this.getRopeHolders();
+        for (const { player } of holders) {
+          player.state = PLAYER_STATES.RINGING;
+        }
+
+        this.broadcast("bell_strike", {
+          sessionId: results[0].sessionId,
+          participants: holders.map((h) => h.sessionId),
+          bellRungCount: this.state.bellRungCount,
+        });
+
+        this.clearAutoReleaseTimer();
+        this.autoReleaseTimer = this.clock.setTimeout(() => {
+          this.autoReleaseTimer = null;
+          const currentHolders = this.getRopeHolders();
+          for (const { sessionId, player } of currentHolders) {
+            const releasedRope = player.ropeIndex;
+            player.isHoldingRope = false;
+            player.ropeIndex = -1;
+            player.state = PLAYER_STATES.IDLE;
+
+            const client = this.clients.find((c) => c.sessionId === sessionId);
+            if (client) {
+              client.send("rope_release_result", { success: true, autoReleased: true });
+            }
+            this.broadcast("rope_state_changed", {
+              sessionId,
+              action: "release",
+              ropeIndex: releasedRope,
+            });
+          }
+          this.state.swingStep = 0;
+          this.isBellStriking = false;
+          this.startNewCoopRound(false);
+        }, 1800);
+      } else {
+        this.startNewCoopRound(true);
+      }
+    } else {
+      // One or more missed: preserve previous swingStep and retry only the failed step
+      this.broadcast("coop_round_result", {
+        roundId: this.state.coopRoundId,
+        success: false,
+        swingStep: this.state.swingStep,
+        results,
+        bellStrike: false,
+      });
+      this.startNewCoopRound(true);
+    }
+  }
+
   onCreate(options: unknown) {
     this.state.weather = "CLEAR";
     this.state.bellRungCount = 0;
+    this.state.swingStep = 0;
+    this.state.coopRoundId = 0;
     this.state.serverTime = Date.now();
 
     this.setFixedTimestep((ctx) => this.step(ctx), TICK_RATE);
@@ -68,6 +264,13 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         }
         if (typeof message.state === "string" && message.state in PLAYER_STATES) {
           player.state = message.state;
+          if (message.state === PLAYER_STATES.PRAYING) {
+            if (typeof message.prayerType === "string" && VALID_PRAYER_TYPES.has(message.prayerType)) {
+              player.prayerType = message.prayerType;
+            }
+          } else {
+            player.prayerType = "";
+          }
         }
       } catch (err) {
         console.error(`[MyRoom] Error updating position for ${client.sessionId}:`, err);
@@ -89,10 +292,47 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
       if (typeof newState === "string" && newState in PLAYER_STATES) {
         player.state = newState;
+        if (newState !== PLAYER_STATES.PRAYING) {
+          player.prayerType = "";
+        }
       }
     });
 
-    // DAY 9: Grab rope interaction (Max 5 players, server authority)
+    // DAY 13: Start & Stop Prayer Actions
+    this.onMessage("start_prayer", (client, message?: { prayerType?: string }) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || player.isHoldingRope) return;
+
+      const requested = typeof message?.prayerType === "string" ? message.prayerType : "";
+      const prayerType = VALID_PRAYER_TYPES.has(requested) ? requested : "GENERAL";
+
+      player.state = PLAYER_STATES.PRAYING;
+      player.prayerType = prayerType;
+
+      this.broadcast("player_prayer_changed", {
+        sessionId: client.sessionId,
+        state: PLAYER_STATES.PRAYING,
+        prayerType,
+      });
+    });
+
+    this.onMessage("stop_prayer", (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) return;
+
+      if (player.state === PLAYER_STATES.PRAYING) {
+        player.state = PLAYER_STATES.IDLE;
+      }
+      player.prayerType = "";
+
+      this.broadcast("player_prayer_changed", {
+        sessionId: client.sessionId,
+        state: player.state,
+        prayerType: "",
+      });
+    });
+
+    // DAY 9 & 12: Grab rope interaction (Max 5 players, server authority)
     this.onMessage("grab_rope", (client, message?: { ropeIndex?: number }) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
@@ -102,6 +342,14 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
           success: false,
           reason: "이미 줄을 잡고 있습니다.",
           ropeIndex: player.ropeIndex,
+        });
+        return;
+      }
+
+      if (this.isBellStriking) {
+        client.send("rope_grab_result", {
+          success: false,
+          reason: "대종 타종이 진행 중입니다. 잠시 후 다시 시도해주세요.",
         });
         return;
       }
@@ -146,6 +394,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.isHoldingRope = true;
       player.ropeIndex = targetIndex;
       player.state = PLAYER_STATES.HOLDING_ROPE;
+      player.prayerType = "";
       player.x = ropeCfg.x;
       player.y = ropeCfg.y;
       player.z = ropeCfg.z;
@@ -161,9 +410,18 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         action: "grab",
         ropeIndex: targetIndex,
       });
+
+      if (!this.roundActive) {
+        this.startNewCoopRound(true);
+      } else if (this.roundSubmissions.size === 0) {
+        this.roundParticipants.add(client.sessionId);
+        this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+      } else {
+        client.send("coop_round_state", this.buildCoopRoundPayload());
+      }
     });
 
-    // DAY 9: Release rope interaction
+    // DAY 9 & 12: Release rope interaction
     this.onMessage("release_rope", (client) => {
       const player = this.state.players.get(client.sessionId);
       if (!player || !player.isHoldingRope) return;
@@ -173,6 +431,9 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.ropeIndex = -1;
       player.state = PLAYER_STATES.IDLE;
 
+      this.roundParticipants.delete(client.sessionId);
+      this.roundSubmissions.delete(client.sessionId);
+
       client.send("rope_release_result", { success: true });
 
       this.broadcast("rope_state_changed", {
@@ -180,53 +441,98 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         action: "release",
         ropeIndex: prevIndex,
       });
+
+      const remaining = this.getRopeHolders();
+      if (remaining.length === 0) {
+        this.startNewCoopRound(false);
+      } else if (this.roundActive) {
+        if (this.roundParticipants.size === 0) {
+          this.startNewCoopRound(true);
+        } else {
+          const allSubmitted = Array.from(this.roundParticipants).every((id) =>
+            this.roundSubmissions.has(id)
+          );
+          if (allSubmitted) {
+            this.resolveCoopRound(false);
+          } else {
+            this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+          }
+        }
+      }
     });
 
-    // DAY 10: 1-Player Bell Striking Timing Momentum Input
+    // DAY 10, 11 & 12: Cooperative Bell Striking Timing Momentum Input
     this.onMessage(
       "bell_swing_input",
-      (client, message?: { swingStep?: number; quality?: string }) => {
+      (client, message?: BellSwingInputMessage) => {
         const player = this.state.players.get(client.sessionId);
-        if (!player || !player.isHoldingRope) return;
+        if (!player || !player.isHoldingRope || this.isBellStriking) return;
 
-        const quality = message?.quality || "GOOD";
-        const step = message?.swingStep ?? 1;
+        if (!this.roundActive) {
+          this.startNewCoopRound(true);
+        }
 
-        // Broadcast swing event for cooperative and spectator visualization
+        if (
+          typeof message?.roundId === "number" &&
+          message.roundId !== this.state.coopRoundId
+        ) {
+          // Stale round input ignored
+          return;
+        }
+
+        if (this.roundSubmissions.has(client.sessionId)) {
+          // Prevent duplicate input within same round
+          return;
+        }
+
+        let quality: TimingQuality;
+        let needlePos = 0.5;
+
+        if (typeof message?.needlePos === "number") {
+          const evaluated = evaluateServerTimingWithTolerance(
+            Date.now(),
+            this.cycleStartTime,
+            this.state.swingStep,
+            message.needlePos
+          );
+          quality = evaluated.quality;
+          needlePos = evaluated.needlePos;
+        } else {
+          // Timing is judged by the server. A caller must provide a position
+          // that can be checked against the server's synchronized pendulum.
+          quality = "MISS";
+        }
+
+        this.roundParticipants.add(client.sessionId);
+        this.roundSubmissions.set(client.sessionId, {
+          sessionId: client.sessionId,
+          nickname: player.nickname,
+          ropeIndex: player.ropeIndex,
+          quality,
+          needlePos,
+        });
+
         this.broadcast("bell_swing_event", {
           sessionId: client.sessionId,
           nickname: player.nickname,
           ropeIndex: player.ropeIndex,
-          swingStep: step,
+          roundId: this.state.coopRoundId,
+          swingStep: this.state.swingStep,
           quality,
+          submittedCount: this.roundSubmissions.size,
+          totalParticipants: this.roundParticipants.size,
         });
 
-        // 4 swings required to strike the bell
-        if (step >= 4) {
-          this.state.bellRungCount += 1;
-          player.state = PLAYER_STATES.RINGING;
+        const allSubmitted = Array.from(this.roundParticipants).every((id) =>
+          this.roundSubmissions.has(id)
+        );
 
-          this.broadcast("bell_strike", {
-            sessionId: client.sessionId,
-            bellRungCount: this.state.bellRungCount,
-          });
-
-          // Automatically release rope after bell ringing is complete
-          this.clock.setTimeout(() => {
-            const currentPlayer = this.state.players.get(client.sessionId);
-            if (currentPlayer && currentPlayer.isHoldingRope) {
-              const releasedRope = currentPlayer.ropeIndex;
-              currentPlayer.isHoldingRope = false;
-              currentPlayer.ropeIndex = -1;
-              currentPlayer.state = PLAYER_STATES.IDLE;
-              client.send("rope_release_result", { success: true, autoReleased: true });
-              this.broadcast("rope_state_changed", {
-                sessionId: client.sessionId,
-                action: "release",
-                ropeIndex: releasedRope,
-              });
-            }
-          }, 1500);
+        if (allSubmitted) {
+          this.resolveCoopRound(false);
+        } else if (!this.collectTimer) {
+          this.collectTimer = this.clock.setTimeout(() => {
+            this.resolveCoopRound(true);
+          }, TIMING_CONFIG.coopCollectWindowMs);
         }
       }
     );
@@ -254,6 +560,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       rotationY: Math.PI, // Facing the belfry (north)
       nickname,
       state: PLAYER_STATES.IDLE,
+      prayerType: "",
       isHoldingRope: false,
       ropeIndex: -1,
       hasCandle: false,
@@ -261,22 +568,48 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     });
 
     this.state.players.set(client.sessionId, player);
+
+    // Send active cooperative round snapshot to newly joined player/spectator
+    client.send("coop_round_state", this.buildCoopRoundPayload());
   }
 
   onLeave(client: Client, code: CloseCode) {
     const player = this.state.players.get(client.sessionId);
-    if (player && player.isHoldingRope) {
+    const wasHolding = Boolean(player && player.isHoldingRope);
+    const prevRopeIndex = player ? player.ropeIndex : -1;
+
+    this.roundParticipants.delete(client.sessionId);
+    this.roundSubmissions.delete(client.sessionId);
+    this.state.players.delete(client.sessionId);
+
+    if (wasHolding) {
       this.broadcast("rope_state_changed", {
         sessionId: client.sessionId,
         action: "release",
-        ropeIndex: player.ropeIndex,
+        ropeIndex: prevRopeIndex,
       });
+
+      const remaining = this.getRopeHolders();
+      if (remaining.length === 0) {
+        this.startNewCoopRound(false);
+      } else if (this.roundActive) {
+        const allSubmitted =
+          this.roundParticipants.size > 0 &&
+          Array.from(this.roundParticipants).every((id) => this.roundSubmissions.has(id));
+        if (allSubmitted) {
+          this.resolveCoopRound(false);
+        } else if (this.roundParticipants.size === 0) {
+          this.startNewCoopRound(true);
+        } else {
+          this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+        }
+      }
     }
-    this.state.players.delete(client.sessionId);
   }
 
   onDispose() {
-    // Room cleanup
+    this.clearCollectTimer();
+    this.clearAutoReleaseTimer();
   }
 
   /**

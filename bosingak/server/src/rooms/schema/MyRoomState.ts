@@ -26,6 +26,7 @@ export const Player = schema({
 
   // Action / Animation state: IDLE, WALKING, PRAYING, HOLDING_ROPE, RINGING
   state: t.string(),
+  prayerType: t.string(), // "" | "EYES_CLOSED" | "BUDDHIST" | "PROTESTANT" | "CATHOLIC" | "GENERAL"
 
   // Interaction flags
   isHoldingRope: t.boolean(),
@@ -44,6 +45,8 @@ export const MyRoomState = schema({
   players: t.map(Player),
   weather: t.string(), // "CLEAR" | "CLOUDY" | "RAIN" | "SNOW"
   bellRungCount: t.number(),
+  swingStep: t.int8(), // Cooperative bell swing progress (0..4)
+  coopRoundId: t.number(), // Increments on each swing round
   serverTime: t.number(),
 });
 export type MyRoomState = SchemaType<typeof MyRoomState>;

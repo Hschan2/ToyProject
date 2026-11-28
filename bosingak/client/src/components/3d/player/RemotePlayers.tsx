@@ -65,6 +65,7 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     <group ref={groupRef} name={`RemotePlayer-${player.sessionId}`}>
       <CharacterModel
         state={displayState}
+        prayerType={player.prayerType}
         palette={palette}
         isLocal={false}
       />

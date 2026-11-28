@@ -1,4 +1,4 @@
-import type { CameraViewMode } from "../types";
+import type { CameraViewMode, PrayerType } from "../types";
 
 /**
  * Server connection settings
@@ -127,4 +127,64 @@ export const ROPE_INTERACTION_RADIUS = 1.6;
 
 /** Number of successful momentum swings required to strike the bell */
 export const REQUIRED_SWINGS_TO_STRIKE = 4;
+
+/** Timing game pendulum & judgment thresholds (DAY 11 & 12) */
+export const TIMING_CONFIG = {
+  baseHalfCycleMs: 1150,
+  stepReductionMs: 120,
+  minHalfCycleMs: 720,
+  perfectMin: 0.44,
+  perfectMax: 0.56,
+  goodMin: 0.28,
+  goodMax: 0.72,
+  networkTolerance: 0.14,
+  coopCollectWindowMs: 1800,
+} as const;
+
+export interface PrayerOption {
+  id: PrayerType;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  description: string;
+}
+
+/** 5 Prayer Styles (DAY 13) */
+export const PRAYER_OPTIONS: PrayerOption[] = [
+  {
+    id: "EYES_CLOSED",
+    label: "눈 감고 기도하기",
+    shortLabel: "눈 감고 기도",
+    icon: "😌",
+    description: "고요히 눈을 감고 마음속 소원을 묵상합니다.",
+  },
+  {
+    id: "BUDDHIST",
+    label: "불교식 합장",
+    shortLabel: "합장 기도",
+    icon: "🙏",
+    description: "두 손바닥을 가슴 앞에 모아 공손히 합장합니다.",
+  },
+  {
+    id: "PROTESTANT",
+    label: "기독교식 기도",
+    shortLabel: "두 손 모아 기도",
+    icon: "🕊️",
+    description: "두 손을 깍지 끼어 모으고 고개를 깊이 숙여 기도합니다.",
+  },
+  {
+    id: "CATHOLIC",
+    label: "천주교식 기도",
+    shortLabel: "성호 및 기도",
+    icon: "✝️",
+    description: "성호를 그은 뒤 두 손을 모아 경건히 기도합니다.",
+  },
+  {
+    id: "GENERAL",
+    label: "일반적인 기도",
+    shortLabel: "소원 기도",
+    icon: "✨",
+    description: "보신각 대종을 바라보며 편안한 자세로 소망을 빕니다.",
+  },
+];
 

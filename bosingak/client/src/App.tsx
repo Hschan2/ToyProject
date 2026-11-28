@@ -7,6 +7,7 @@ import { ConnectionModal } from "./components/ui/ConnectionModal";
 import { DayProgressHUD } from "./components/ui/DayProgressHUD";
 import { RopeInteractionPrompt } from "./components/ui/RopeInteractionPrompt";
 import { BellTimingGame } from "./components/ui/BellTimingGame";
+import { PrayerActions } from "./components/ui/PrayerActions";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { useAudioStore } from "./store/useAudioStore";
 import { useBellStore } from "./store/useBellStore";
@@ -70,6 +71,8 @@ export const App: React.FC = () => {
 
           {/* DAY 9: Contextual Rope Interaction Prompt */}
           <RopeInteractionPrompt />
+
+          <PrayerActions />
 
           {/* DAY 10: 1-Player Bell Striking Timing Mini-game */}
           <BellTimingGame />

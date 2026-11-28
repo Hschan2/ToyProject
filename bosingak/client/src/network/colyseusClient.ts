@@ -1,8 +1,14 @@
 import { ColyseusSDK, Callbacks, Room } from "@colyseus/sdk";
 import { SERVER_ENDPOINT, ROOM_NAME } from "../constants";
 import { useNetworkStore } from "../store/useNetworkStore";
-import { useBellStore, type TimingQuality } from "../store/useBellStore";
-import type { RemotePlayer, PlayerActionState } from "../types";
+import {
+  useBellStore,
+  type TimingQuality,
+  type CoopRoundStatePayload,
+  type CoopRoundResultPayload,
+} from "../store/useBellStore";
+import { usePrayerStore } from "../store/usePrayerStore";
+import type { RemotePlayer, PlayerActionState, PrayerType } from "../types";
 
 interface SyncedPlayerSchema {
   nickname?: string;
@@ -11,6 +17,7 @@ interface SyncedPlayerSchema {
   z?: number;
   rotationY?: number;
   state?: string;
+  prayerType?: string;
   isHoldingRope?: boolean;
   ropeIndex?: number;
   hasCandle?: boolean;
@@ -68,6 +75,7 @@ class ColyseusClientManager {
             z: player.z || 0,
             rotationY: player.rotationY || 0,
             state: (player.state as PlayerActionState) || "IDLE",
+            prayerType: (player.prayerType as PrayerType) || "",
             isHoldingRope: !!player.isHoldingRope,
             ropeIndex: player.ropeIndex ?? -1,
             hasCandle: !!player.hasCandle,
@@ -105,9 +113,13 @@ class ColyseusClientManager {
       // DAY 9 & 10: Register real-time bell and rope network event listeners
       this.room.onMessage("rope_grab_result", (message: { success: boolean; ropeIndex?: number; reason?: string }) => {
         if (message.success && typeof message.ropeIndex === "number") {
+          usePrayerStore.getState().stopPrayer();
           useBellStore.getState().setHoldingRope(true, message.ropeIndex);
         } else {
           console.warn("[ColyseusClientManager] Rope grab rejected:", message.reason);
+          if (message.reason) {
+            useBellStore.getState().setRopeRejectionMessage(message.reason);
+          }
         }
       });
 
@@ -132,11 +144,52 @@ class ColyseusClientManager {
         }
       });
 
-      this.room.onMessage("bell_strike", (message: { sessionId: string; bellRungCount: number }) => {
-        const isSelf = message.sessionId === this.room?.sessionId;
+      // DAY 11 & 12: Cooperative bell timing synchronization
+      this.room.onMessage("coop_round_state", (payload: CoopRoundStatePayload) => {
+        useBellStore.getState().syncCoopRoundState(payload);
+      });
+
+      this.room.onMessage(
+        "bell_swing_event",
+        (event: {
+          sessionId: string;
+          nickname: string;
+          ropeIndex: number;
+          roundId?: number;
+          quality: TimingQuality;
+        }) => {
+          useBellStore.getState().recordParticipantSwing(event);
+        }
+      );
+
+      this.room.onMessage("coop_round_result", (payload: CoopRoundResultPayload) => {
+        useBellStore.getState().applyCoopRoundResult(payload, this.room?.sessionId);
+      });
+
+      this.room.onMessage("bell_strike", (message: { sessionId: string; participants?: string[]; bellRungCount: number }) => {
+        const myId = this.room?.sessionId;
+        const isSelf =
+          message.sessionId === myId ||
+          (Array.isArray(message.participants) && Boolean(myId && message.participants.includes(myId)));
         useNetworkStore.getState().incrementBellRung();
         useBellStore.getState().syncRemoteBellStrike(message.bellRungCount, isSelf);
       });
+
+      // DAY 13: Prayer state broadcast
+      this.room.onMessage(
+        "player_prayer_changed",
+        (message: { sessionId: string; state: string; prayerType: PrayerType | "" }) => {
+          const netStore = useNetworkStore.getState();
+          const existing = netStore.players.get(message.sessionId);
+          if (existing) {
+            netStore.upsertPlayer(message.sessionId, {
+              ...existing,
+              state: message.state,
+              prayerType: message.prayerType || "",
+            });
+          }
+        }
+      );
 
       // Handle room leave
       this.room.onLeave((code) => {
@@ -169,10 +222,17 @@ class ColyseusClientManager {
     useNetworkStore.getState().reset();
   }
 
-  public sendPositionUpdate(x: number, y: number, z: number, rotationY: number, state: string) {
+  public sendPositionUpdate(
+    x: number,
+    y: number,
+    z: number,
+    rotationY: number,
+    state: string,
+    prayerType?: PrayerType | ""
+  ) {
     if (!this.room) return;
     try {
-      this.room.send("update_position", { x, y, z, rotationY, state });
+      this.room.send("update_position", { x, y, z, rotationY, state, prayerType: prayerType || "" });
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send position update:", err);
     }
@@ -233,14 +293,43 @@ class ColyseusClientManager {
   }
 
   /**
-   * DAY 10: Send bell swinging momentum input
+   * DAY 10~12: Send bell swinging momentum input
    */
-  public sendBellSwingInput(swingStep: number, quality: TimingQuality) {
+  public sendBellSwingInput(
+    swingStep: number,
+    quality: TimingQuality,
+    roundId?: number,
+    needlePos?: number
+  ) {
     if (!this.room) return;
     try {
-      this.room.send("bell_swing_input", { swingStep, quality });
+      this.room.send("bell_swing_input", { swingStep, quality, roundId, needlePos });
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send bell_swing_input:", err);
+    }
+  }
+
+  /**
+   * DAY 13: Start & Stop Prayer Actions
+   */
+  public startPrayer(prayerType: PrayerType) {
+    if (useBellStore.getState().isHoldingRope) return;
+    usePrayerStore.getState().startPrayer(prayerType);
+    if (!this.room) return;
+    try {
+      this.room.send("start_prayer", { prayerType });
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to send start_prayer:", err);
+    }
+  }
+
+  public stopPrayer() {
+    usePrayerStore.getState().stopPrayer();
+    if (!this.room) return;
+    try {
+      this.room.send("stop_prayer");
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to send stop_prayer:", err);
     }
   }
 }

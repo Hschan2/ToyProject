@@ -3,6 +3,7 @@ import { ColyseusTestServer, boot } from "@colyseus/testing";
 import appConfig from "../src/app.config.js";
 import { MyRoomState, type MoveInput } from "../src/rooms/schema/MyRoomState.js";
 import { PLAYER_SPEED, TICK_RATE, PLAYER_STATES, WORLD_BOUNDS } from "../src/shared/constants.js";
+import { computePendulumNeedlePosition } from "../src/shared/bellTiming.js";
 
 describe("Bosingak Colyseus Server Test Suite", () => {
   let colyseus: ColyseusTestServer<typeof appConfig>;
@@ -173,13 +174,15 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     assert.strictEqual(player6?.ropeIndex, 0);
   });
 
-  it("handles 1-player bell swinging momentum and strikes bell at step 4 (DAY 10)", async () => {
+  it("judges synchronized swing timing and strikes after four successful rounds (DAY 11-12)", async () => {
     const room = await colyseus.createRoom<MyRoomState>("my_room", {});
     const client = await colyseus.connectTo(room, { nickname: "단독타종자" });
 
+    const firstRoundPromise = client.waitForMessage("coop_round_state");
     const waitGrab = room.waitForMessage("grab_rope");
     client.send("grab_rope", { ropeIndex: 0 });
     await waitGrab;
+    let roundState = await firstRoundPromise;
 
     const player = room.state.players.get(client.sessionId);
     assert.ok(player?.isHoldingRope);
@@ -188,18 +191,31 @@ describe("Bosingak Colyseus Server Test Suite", () => {
 
     const initialBellCount = room.state.bellRungCount;
 
-    // Send swing inputs step 1, 2, 3
-    for (let step = 1; step <= 3; step++) {
-      const waitSwing = room.waitForMessage("bell_swing_input");
-      client.send("bell_swing_input", { swingStep: step, quality: "GOOD" });
-      await waitSwing;
-      assert.strictEqual(room.state.bellRungCount, initialBellCount);
-    }
+    // Submit a position that matches the shared server pendulum phase.
+    for (let step = 1; step <= 4; step++) {
+      let needlePos = computePendulumNeedlePosition(Date.now(), roundState.cycleStartTime, roundState.swingStep);
+      while (needlePos < 0.46 || needlePos > 0.54) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        needlePos = computePendulumNeedlePosition(Date.now(), roundState.cycleStartTime, roundState.swingStep);
+      }
 
-    // Step 4 triggers the bell strike
-    const waitFinalSwing = room.waitForMessage("bell_swing_input");
-    client.send("bell_swing_input", { swingStep: 4, quality: "PERFECT" });
-    await waitFinalSwing;
+      const waitSwing = room.waitForMessage("bell_swing_input");
+      const nextRoundPromise = step < 4 ? client.waitForMessage("coop_round_state") : null;
+      const resultPromise = step === 4 ? client.waitForMessage("coop_round_result") : null;
+      client.send("bell_swing_input", {
+        roundId: roundState.roundId,
+        swingStep: roundState.swingStep,
+        needlePos,
+      });
+      await waitSwing;
+      if (nextRoundPromise) roundState = await nextRoundPromise;
+      if (step < 4) assert.strictEqual(room.state.bellRungCount, initialBellCount);
+      if (resultPromise) {
+        const result = await resultPromise;
+        assert.strictEqual(result.success, true, "server accepts a position in the timing zone");
+        assert.strictEqual(result.bellStrike, true, "fourth successful round strikes the bell");
+      }
+    }
 
     assert.strictEqual(room.state.bellRungCount, initialBellCount + 1, "Bell count increments at 4th swing");
     assert.strictEqual(player?.state, PLAYER_STATES.RINGING, "Player enters RINGING state");
