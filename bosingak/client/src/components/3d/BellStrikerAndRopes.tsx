@@ -33,7 +33,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
     if (effectivelyRinging) {
       visualMagnitude.current = 1.0;
     } else if (isHoldingRope && storeSwingMag > 0) {
-      // Smoothly blend towards current swing momentum
+      // 현재 반동 세기에 맞춰 부드럽게 전환
       visualMagnitude.current = THREE.MathUtils.lerp(
         visualMagnitude.current,
         storeSwingMag,
@@ -49,7 +49,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
 
     if (visualMagnitude.current > 0.01) {
       swingPhase.current += delta * 6;
-      // Oscillate striker back and forth towards bell (Z-axis pivot)
+      // Z축을 중심으로 당목이 종 쪽으로 앞뒤로 흔들리게 함
       const offsetZ = Math.sin(swingPhase.current) * (visualMagnitude.current * 0.42);
       strikerGroupRef.current.position.z = 2.4 - offsetZ;
       strikerGroupRef.current.rotation.x = -offsetZ * 0.22;
@@ -65,7 +65,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
       {/* 1. SUSPENDED WOODEN STRIKER (당목 - 撞木)                     */}
       {/* ============================================================ */}
       <group ref={strikerGroupRef} position={[0, 0, 2.4]}>
-        {/* Supporting Suspension Chains (Front & Back) */}
+        {/* 앞뒤 지지용 매다는 사슬 */}
         <mesh position={[0, 1.8, -0.7]} castShadow>
           <cylinderGeometry args={[0.035, 0.035, 3.6, 8]} />
           <meshStandardMaterial color="#4a4d52" metalness={0.8} roughness={0.3} />
@@ -102,19 +102,19 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
         const occupant = occupiedRopes[rope.id];
         const isOccupiedByOther = occupant !== null && !isMyRope;
 
-        // Draw rope from striker tail [0, 0, 3.75] down to each grip position [x, -1.1, z]
+        // 당목 끝 [0, 0, 3.75]에서 각 손잡이 위치 [x, -1.1, z]까지 줄을 그림
         const start = new THREE.Vector3(0, 0, 3.75);
         const end = new THREE.Vector3(rope.x, -1.1, rope.z);
         const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
 
-        // When held, rope is taut; when idle, has catenary sag
+        // 잡고 있을 때 줄을 팽팽하게, 대기 중에는 현수선 모양으로 늘어뜨림
         const sag = isMyRope || isOccupiedByOther ? -0.04 : -0.15;
         mid.y += sag;
 
         const curve = new THREE.CatmullRomCurve3([start, mid, end]);
         const ropeGeo = new THREE.TubeGeometry(curve, 16, 0.035, 8, false);
 
-        // Ground ring color based on status
+        // 상태에 따라 바닥 고리 색상 변경
         let ringColor = "#f5c542"; // Golden default for available ropes
         let ringOpacity = 0.65;
         if (isMyRope) {
@@ -127,7 +127,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
 
         return (
           <group key={`rope-${rope.id}`}>
-            {/* Hanging Rope */}
+            {/* 매달린 줄 */}
             <mesh geometry={ropeGeo} castShadow>
               <meshStandardMaterial
                 color={isMyRope ? "#e5c07b" : "#d4b584"}
@@ -135,7 +135,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
               />
             </mesh>
 
-            {/* Rope Leather/Wood Handle Knot */}
+            {/* Rope Leather/Wood 처리 Knot */}
             <mesh position={[rope.x, -1.1, rope.z]} castShadow>
               <cylinderGeometry args={[0.07, 0.07, 0.35, 12]} />
               <meshStandardMaterial

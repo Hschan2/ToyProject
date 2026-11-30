@@ -1,7 +1,7 @@
 /**
  * Audio Synthesis Engine using the Web Audio API
  * Generates natural ambient night wind and the resonant strike of the Korean Bosingak bell.
- * Handles browser autoplay policies, muting, and volume scaling.
+ * 처리s browser autoplay policies, muting, and volume scaling.
  */
 
 class SoundManager {
@@ -70,13 +70,13 @@ class SoundManager {
     if (!ctx || this.isWindPlaying) return;
 
     try {
-      // 5-second looping noise buffer
+      // 5초 길이로 반복되는 노이즈 버퍼
       const bufferSize = ctx.sampleRate * 5;
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
 
-      // Pink noise generation for warm wind sensation
+      // 포근한 바람 느낌을 주는 핑크 노이즈 생성
       for (let i = 0; i < bufferSize; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -93,15 +93,15 @@ class SoundManager {
       this.windSource.buffer = noiseBuffer;
       this.windSource.loop = true;
 
-      // Lowpass and bandpass filters for howling wind character
+      // 휘파람처럼 부는 바람 소리를 위한 저역 및 대역 통과 필터
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(320, ctx.currentTime);
 
-      // Low-Frequency Oscillator (LFO) to modulate wind intensity slowly
+      // 바람 세기를 천천히 바꾸는 저주파 발진기(LFO)
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
-      lfo.frequency.setValueAtTime(0.15, ctx.currentTime); // Gentle gust every ~6 seconds
+      lfo.frequency.setValueAtTime(0.15, ctx.currentTime); // 약 6초마다 부드러운 돌풍 발생
       lfoGain.gain.setValueAtTime(140, ctx.currentTime);
 
       lfo.connect(filter.frequency);
@@ -154,8 +154,8 @@ class SoundManager {
 
     const now = ctx.currentTime;
 
-    // Harmonic frequencies simulating the deep resonant Korean temple bell
-    // 64Hz fundamental + 65.5Hz (beating interval 1.5Hz) + overtones
+    // 한국 범종의 깊은 울림을 표현하는 배음 주파수
+    // 기본 주파수 64Hz와 65.5Hz(맥놀이 간격 1.5Hz), 배음
     const partials = [
       { freq: 64.0, gain: 0.6, decay: 9.0 },
       { freq: 65.5, gain: 0.55, decay: 8.5 }, // Beating partner creates 'woong-woong' pulse
@@ -172,7 +172,7 @@ class SoundManager {
       bellBus.connect(this.masterGain);
     }
 
-    // Strike impulse (wooden mallet wooden thud)
+    // 타격 순간의 충격음(나무 당목 소리)
     const malletOsc = ctx.createOscillator();
     const malletGain = ctx.createGain();
     malletOsc.type = "sine";
@@ -186,7 +186,7 @@ class SoundManager {
     malletOsc.start(now);
     malletOsc.stop(now + 0.2);
 
-    // Resonant partials
+    // 공명하는 부분음
     partials.forEach(({ freq, gain, decay }) => {
       const osc = ctx.createOscillator();
       const partGain = ctx.createGain();
@@ -195,9 +195,9 @@ class SoundManager {
       osc.frequency.setValueAtTime(freq, now);
 
       partGain.gain.setValueAtTime(0.0001, now);
-      // Quick attack
+      // 빠른 어택
       partGain.gain.exponentialRampToValueAtTime(gain, now + 0.02);
-      // Long reverberant decay
+      // 긴 잔향 감쇠
       partGain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
 
       osc.connect(partGain);

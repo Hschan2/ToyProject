@@ -11,6 +11,8 @@ import { usePrayerStore } from "../../../store/usePrayerStore";
 import { CharacterModel } from "./CharacterModel";
 import { DEFAULT_PALETTES } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
+import { PlayerCandle } from "../PlayerCandle";
+import { useCandleStore } from "../../../store/useCandleStore";
 import { localPlayerState } from "./localPlayerState";
 import type { PlayerActionState } from "../../../types";
 
@@ -19,8 +21,10 @@ export const LocalPlayer: React.FC = () => {
   const keysRef = useKeyboardControls();
   const nickname = useNetworkStore((state) => state.nickname);
   const prayerType = usePrayerStore((state) => state.prayerType);
+  const hasCandle = useCandleStore((state) => state.hasCandle);
+  const isBellRinging = useBellStore((state) => state.isBellRinging);
 
-  // Position, velocity, rotation vectors (persistent across frames)
+  // 프레임 간 유지되는 위치, 속도, 회전 벡터
   const pos = useRef(new THREE.Vector3(...PLAYER_CONFIG.spawnPosition));
   const vel = useRef(new THREE.Vector3(0, 0, 0));
   const rotationY = useRef(Math.PI); // Facing north (towards bell pavilion)
@@ -35,7 +39,7 @@ export const LocalPlayer: React.FC = () => {
   const lastSyncRotation = useRef(Math.PI);
   const lastSyncState = useRef<string>("IDLE");
 
-  // Sync initial spawn position to server on mount
+  // 마운트 시 초기 생성 위치를 서버와 동기화
   useEffect(() => {
     colyseusManager.sendPositionUpdate(
       pos.current.x,
@@ -46,10 +50,10 @@ export const LocalPlayer: React.FC = () => {
     );
   }, []);
 
-  // DAY 9: Handle 'E' interaction key to grab/release rope, and Escape to release
+  // DAY 9: 처리 'E' interaction key to grab/release rope, and Escape to release
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input
+      // 입력 필드에 내용을 입력 중이면 무시
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -77,7 +81,7 @@ export const LocalPlayer: React.FC = () => {
   useFrame(({ camera }, delta) => {
     if (!groupRef.current) return;
 
-    // Cap delta to prevent teleporting on tab switch or frame drops
+    // 탭 전환이나 프레임 저하 시 순간 이동을 막기 위해 delta 제한
     const dt = Math.min(delta, 0.1);
 
     const bellStore = useBellStore.getState();
@@ -122,9 +126,9 @@ export const LocalPlayer: React.FC = () => {
 
       const hasInput = inputForward !== 0 || inputRight !== 0;
 
-      // Movement calculation
+      // 이동 계산
       if (hasInput) {
-        // Calculate movement relative to camera direction
+        // 카메라 방향 기준으로 이동 계산
         const camDir = new THREE.Vector3();
         camera.getWorldDirection(camDir);
         camDir.y = 0;
@@ -133,7 +137,7 @@ export const LocalPlayer: React.FC = () => {
         const camRight = new THREE.Vector3();
         camRight.crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
 
-        // Desired direction vector in world space
+        // 월드 좌표계 기준 목표 방향 벡터
         const desiredDir = new THREE.Vector3()
           .addScaledVector(camDir, inputForward)
           .addScaledVector(camRight, inputRight)
@@ -142,27 +146,27 @@ export const LocalPlayer: React.FC = () => {
         const speed = keys.sprint ? PLAYER_CONFIG.sprintSpeed : PLAYER_CONFIG.walkSpeed;
         const targetVel = desiredDir.multiplyScalar(speed);
 
-        // Smooth acceleration
+        // 부드러운 가속
         vel.current.lerp(targetVel, dt * 14);
       } else {
-        // Smooth deceleration / friction damping
+        // 부드러운 감속 및 마찰 감쇠
         vel.current.lerp(new THREE.Vector3(0, 0, 0), dt * 16);
       }
 
-      // Update position with physics velocity
+      // 물리 속도를 사용해 위치 갱신
       const nextX = pos.current.x + vel.current.x * dt;
       const nextZ = pos.current.z + vel.current.z * dt;
 
-      // Resolve obstacle and boundary collisions
+      // 장애물 및 경계 충돌 처리
       const resolved = resolveCollisions(nextX, nextZ, pos.current.y);
       pos.current.x = resolved.x;
       pos.current.z = resolved.z;
 
-      // Terrain elevation (stairs and upper pavilion deck)
+      // 지형 높이(계단 및 누각 상층)
       const targetY = getTerrainHeight(pos.current.x, pos.current.z, pos.current.y);
       pos.current.y = THREE.MathUtils.lerp(pos.current.y, targetY, dt * 18);
 
-      // Speed and animation state
+      // 속도 및 애니메이션 상태
       const currentSpeedSq = vel.current.x * vel.current.x + vel.current.z * vel.current.z;
       const isMoving = currentSpeedSq > 0.04;
 
@@ -170,7 +174,7 @@ export const LocalPlayer: React.FC = () => {
         playerActionState.current = "WALKING";
         walkProgress.current += dt * Math.sqrt(currentSpeedSq) * 2.8;
 
-        // Smooth rotation towards movement direction
+        // 이동 방향으로 부드럽게 회전
         const targetAngle = Math.atan2(vel.current.x, vel.current.z);
         let diff = targetAngle - rotationY.current;
         while (diff < -Math.PI) diff += Math.PI * 2;
@@ -204,16 +208,16 @@ export const LocalPlayer: React.FC = () => {
       setActionState(playerActionState.current);
     }
 
-    // Apply to 3D Group
+    // 3D 그룹에 적용
     groupRef.current.position.copy(pos.current);
     groupRef.current.rotation.y = rotationY.current;
 
-    // Update shared state for camera follow
+    // 카메라 추적용 공유 상태 갱신
     localPlayerState.position.copy(pos.current);
     localPlayerState.rotationY = rotationY.current;
     localPlayerState.state = playerActionState.current;
 
-    // Throttle network sync (~20Hz or on state change)
+    // 네트워크 동기화 빈도 제한(약 20Hz 또는 상태 변경 시)
     const now = performance.now();
     if (now - lastSyncTime.current > 50) {
       const movedDistSq = pos.current.distanceToSquared(lastSyncPos.current);
@@ -251,6 +255,7 @@ export const LocalPlayer: React.FC = () => {
         state={actionState}
         isLocal
       />
+      {hasCandle && <PlayerCandle isRinging={isBellRinging} />}
     </group>
   );
 };

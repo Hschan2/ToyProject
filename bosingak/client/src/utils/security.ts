@@ -14,7 +14,7 @@ export function sanitizeInput(input: string): string {
   // 3. Remove dangerous punctuation and control characters
   cleaned = cleaned.replace(/[<>&"'`/\\]/g, "").trim();
 
-  // 4. Truncate to maximum 12 characters
+  // 4. 최대 12자로 자르기
   return cleaned.slice(0, 12);
 }
 

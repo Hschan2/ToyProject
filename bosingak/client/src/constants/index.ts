@@ -61,7 +61,7 @@ export const PLAYER_CONFIG = {
  * Architectural Dimensions (Korean Traditional Belfry Proportions in Meters)
  */
 export const BELFRY_CONFIG = {
-  // 2-tier Stone Platform (기단)
+  // 2단 석조 기단
   platformLowerWidth: 26,
   platformLowerDepth: 20,
   platformLowerHeight: 0.8,
@@ -69,7 +69,7 @@ export const BELFRY_CONFIG = {
   platformUpperDepth: 16,
   platformUpperHeight: 1.2,
 
-  // Pillars & Pavilion Level
+  // 기둥 및 누각 높이
   pillarCountX: 4,
   pillarCountZ: 3,
   pillarRadius: 0.28,
@@ -77,13 +77,13 @@ export const BELFRY_CONFIG = {
   pillarSpanX: 5.2,
   pillarSpanZ: 4.8,
 
-  // Bell Specifications
+  // 종 사양
   bellRadiusTop: 0.85,
   bellRadiusBottom: 1.35,
   bellHeight: 3.2,
   bellElevation: 3.5, // Height from ground to bell center
 
-  // Color Palette (Traditional Dancheong & Materials)
+  // 색상 팔레트(전통 단청 및 재료)
   colors: {
     stoneBase: "#5c5c64",
     stoneFloor: "#3a3a42",
@@ -122,13 +122,13 @@ export const ROPE_CONFIGS: RopeConfig[] = [
   { id: 4, label: "우측 2번 줄", x: 2.8, y: 2.02, z: 5.8 },
 ];
 
-/** Interaction radius around rope grip marker (in meters) */
+/** 줄 손잡이 표시 주변의 상호작용 반경(미터) */
 export const ROPE_INTERACTION_RADIUS = 1.6;
 
-/** Number of successful momentum swings required to strike the bell */
+/** 종을 치는 데 필요한 반동 성공 횟수 */
 export const REQUIRED_SWINGS_TO_STRIKE = 4;
 
-/** Timing game pendulum & judgment thresholds (DAY 11 & 12) */
+/** 타이밍 게임 진자 및 판정 기준(11~12일 차) */
 export const TIMING_CONFIG = {
   baseHalfCycleMs: 1150,
   stepReductionMs: 120,
@@ -149,7 +149,7 @@ export interface PrayerOption {
   description: string;
 }
 
-/** 5 Prayer Styles (DAY 13) */
+/** 기도 방식 5종(13일 차) */
 export const PRAYER_OPTIONS: PrayerOption[] = [
   {
     id: "EYES_CLOSED",

@@ -37,7 +37,7 @@ const CameraController: React.FC = () => {
       const targetLookAt = new THREE.Vector3(playerPos.x, playerPos.y + 1.35, playerPos.z);
 
       if (controlsRef.current) {
-        // Translate camera with player movement so orbit angle and distance are smoothly preserved
+        // 플레이어 이동에 맞춰 카메라를 이동해 회전 각도와 거리를 부드럽게 유지
         const moveDelta = new THREE.Vector3().subVectors(playerPos, prevPlayerPos.current);
         camera.position.add(moveDelta);
         prevPlayerPos.current.copy(playerPos);
@@ -49,7 +49,7 @@ const CameraController: React.FC = () => {
       const preset = CAMERA_PRESETS[cameraMode];
       if (!preset) return;
 
-      // Smooth lerp to destination
+      // 목표 위치까지 부드럽게 보간
       const targetPos = new THREE.Vector3(...preset.position);
       camera.position.lerp(targetPos, dt * 3.5);
 

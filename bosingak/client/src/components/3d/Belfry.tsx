@@ -13,11 +13,11 @@ function createSignboardTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  // Traditional dark lacquer board background
+  // 전통 방식의 어두운 옻칠 바탕
   ctx.fillStyle = "#121110";
   ctx.fillRect(0, 0, 512, 160);
 
-  // Gold ornate border
+  // 화려한 금빛 테두리
   ctx.strokeStyle = "#c89f4b";
   ctx.lineWidth = 10;
   ctx.strokeRect(10, 10, 492, 140);
@@ -68,13 +68,13 @@ export const Belfry: React.FC = () => {
       {/* ============================================================ */}
       {/* 1. TWO-TIER STONE PLATFORM (2단 기단) & FRONT STAIRS         */}
       {/* ============================================================ */}
-      {/* Lower Platform */}
+      {/* 아래 기단 */}
       <mesh position={[0, 0.4, 0]} receiveShadow castShadow>
         <boxGeometry args={[26, 0.8, 20]} />
         <meshStandardMaterial color={colors.stoneBase} roughness={0.85} metalness={0.15} />
       </mesh>
 
-      {/* Upper Platform */}
+      {/* 위 기단 */}
       <mesh position={[0, 1.4, 0]} receiveShadow castShadow>
         <boxGeometry args={[22, 1.2, 16]} />
         <meshStandardMaterial color={colors.stoneBase} roughness={0.8} metalness={0.15} />
@@ -93,7 +93,7 @@ export const Belfry: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Wooden Deck Floor on top of upper platform */}
+      {/* 상층 기단 위 목재 마루 */}
       <mesh position={[0, 2.02, 0]} receiveShadow>
         <boxGeometry args={[21.4, 0.08, 15.4]} />
         <meshStandardMaterial color={colors.woodDark} roughness={0.65} metalness={0.05} />
@@ -104,7 +104,7 @@ export const Belfry: React.FC = () => {
       {/* ============================================================ */}
       {pillars.map(([px, py, pz], idx) => (
         <group key={`pillar-group-${idx}`} position={[px, py, pz]}>
-          {/* Stone Pillar Base (초석) */}
+          {/* 기둥 초석 (초석) */}
           <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.42, 0.48, 0.3, 16]} />
             <meshStandardMaterial color="#686b73" roughness={0.9} />
@@ -230,12 +230,12 @@ export const Belfry: React.FC = () => {
       {/* ============================================================ */}
       {signboardTex && (
         <group position={[0, 6.75, 5.15]} rotation={[-0.1, 0, 0]}>
-          {/* Signboard Backing Frame */}
+          {/* 현판 받침 틀 */}
           <mesh castShadow>
             <boxGeometry args={[4.2, 1.4, 0.15]} />
             <meshStandardMaterial color="#1a140f" roughness={0.8} />
           </mesh>
-          {/* Front Face with Golden Calligraphy Texture */}
+          {/* 금빛 글씨 질감을 입힌 앞면 */}
           <mesh position={[0, 0, 0.08]}>
             <planeGeometry args={[4.0, 1.25]} />
             <meshStandardMaterial

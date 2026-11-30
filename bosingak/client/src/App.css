@@ -1,5 +1,5 @@
 /* ============================================================ */
-/* BOSINGAK (보신각) Modern & Traditional Dark Glassmorphism CSS */
+/* 보신각의 현대적·전통적 어두운 유리 효과 스타일 */
 /* ============================================================ */
 
 :root {
@@ -33,7 +33,7 @@ body, html, #root {
   user-select: none;
 }
 
-/* 3D App Layout */
+/* 3D 앱 레이아웃 */
 .app-container {
   position: relative;
   width: 100vw;
@@ -41,7 +41,7 @@ body, html, #root {
   overflow: hidden;
 }
 
-/* 3D Canvas Layer */
+/* 3D 캔버스 레이어 */
 .canvas-wrapper {
   position: absolute;
   top: 0;
@@ -51,7 +51,7 @@ body, html, #root {
   z-index: 1;
 }
 
-/* UI Overlay Layer */
+/* UI 오버레이 레이어 */
 .ui-overlay {
   position: absolute;
   top: 0;
@@ -71,7 +71,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* Top Header                                                   */
+/* 상단 헤더 */
 /* ============================================================ */
 .bosingak-header {
   display: flex;
@@ -190,7 +190,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* Bottom UI Layout                                             */
+/* 하단 UI 레이아웃 */
 /* ============================================================ */
 .ui-bottom-bar {
   display: flex;
@@ -200,7 +200,7 @@ body, html, #root {
   flex-wrap: wrap;
 }
 
-/* View Mode Selector */
+/* 시점 선택 */
 .view-mode-selector {
   background: var(--glass-bg);
   backdrop-filter: blur(12px);
@@ -250,7 +250,7 @@ body, html, #root {
   box-shadow: 0 0 14px var(--gold-glow);
 }
 
-/* Audio Control Panel */
+/* 오디오 조작 패널 */
 .audio-control-panel {
   background: var(--glass-bg);
   backdrop-filter: blur(12px);
@@ -333,7 +333,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* Modal Card & Backdrops                                       */
+/* 모달 카드 및 배경 */
 /* ============================================================ */
 .modal-backdrop {
   position: fixed;
@@ -468,7 +468,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* Milestone HUD Card (DAY 1 ~ 5)                               */
+/* 진행 단계 HUD 카드 (1~5일 차) */
 /* ============================================================ */
 .milestone-hud-card {
   position: absolute;
@@ -578,7 +578,7 @@ body, html, #root {
   color: var(--teal-accent);
 }
 
-/* Error Fallback */
+/* 오류 대체 화면 */
 .error-fallback-screen {
   width: 100vw;
   height: 100vh;
@@ -611,7 +611,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* 3D Player Nameplate (Glassmorphism Floating Badge)           */
+/* 3D 플레이어 이름표(유리 효과가 적용된 부유형 표시) */
 /* ============================================================ */
 .player-nameplate {
   display: flex;
@@ -689,7 +689,7 @@ body, html, #root {
   color: #fca5a5;
 }
 
-/* Responsive adjustments */
+/* 반응형 화면 조정 */
 @media (max-width: 768px) {
   .bosingak-header {
     flex-direction: column;
@@ -708,7 +708,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* DAY 9: Rope Interaction Overlay & Prompt                     */
+/* 9일 차: 줄 상호작용 오버레이 및 안내 */
 /* ============================================================ */
 .rope-interaction-overlay {
   position: absolute;
@@ -828,7 +828,7 @@ body, html, #root {
 }
 
 /* ============================================================ */
-/* DAY 10: Bell Timing Mini-Game UI                             */
+/* 10일 차: 종 치기 타이밍 미니게임 UI */
 /* ============================================================ */
 .prayer-actions {
   position: absolute;
@@ -977,7 +977,7 @@ body, html, #root {
   color: #fff;
 }
 
-/* 4-Step Momentum Charging Beads */
+/* 반동 4단계 진행 표시 */
 .momentum-steps-row {
   display: flex;
   align-items: center;
@@ -1040,7 +1040,7 @@ body, html, #root {
   font-weight: 700;
 }
 
-/* Timing Bar Track & Hit Zones */
+/* 타이밍 바와 판정 구역 */
 .timing-bar-wrapper {
   position: relative;
   margin: 6px 0;
@@ -1095,7 +1095,7 @@ body, html, #root {
   letter-spacing: 1px;
 }
 
-/* Moving Striker Mallet Needle */
+/* 움직이는 당목 표시자 */
 .timing-needle {
   position: absolute;
   top: 0;
@@ -1126,7 +1126,7 @@ body, html, #root {
   border-top: 8px solid #ffffff;
 }
 
-/* Feedback Splash Popup */
+/* 판정 결과 팝업 */
 .hit-feedback-popup {
   position: absolute;
   top: -42px;
@@ -1170,7 +1170,7 @@ body, html, #root {
   text-shadow: 0 0 14px rgba(248, 113, 113, 0.8);
 }
 
-/* Controls & Guidance */
+/* 조작 방법 및 안내 */
 .timing-game-footer {
   display: flex;
   flex-direction: column;

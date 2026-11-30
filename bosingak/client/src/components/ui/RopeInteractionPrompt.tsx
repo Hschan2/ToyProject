@@ -13,7 +13,7 @@ export const RopeInteractionPrompt: React.FC = () => {
   const occupiedRopes = useBellStore((state) => state.occupiedRopes);
   const getOccupiedCount = useBellStore((state) => state.getOccupiedCount);
 
-  // If player is already holding a rope or not near any rope, do not show prompt
+  // 이미 줄을 잡았거나 줄 근처에 없으면 안내를 표시하지 않음
   if (isHoldingRope || nearbyRopeIndex === null) {
     return null;
   }

@@ -79,7 +79,7 @@ export function evaluateServerTimingWithTolerance(
     reportedNeedlePos <= 1
   ) {
     const diff = Math.abs(reportedNeedlePos - serverPos);
-    // Allow reasonable RTT phase drift while rejecting forged center hits
+    // 왕복 지연에 따른 위상 오차는 허용하되 중앙 적중 조작은 거부
     if (diff <= TIMING_CONFIG.networkTolerance) {
       return {
         quality: judgeTimingPosition(reportedNeedlePos),
@@ -88,7 +88,7 @@ export function evaluateServerTimingWithTolerance(
     }
   }
 
-  // Fallback to server position with slight latency grace expansion on GOOD zone
+  // 서버 위치를 기준으로 판정하고 GOOD 구간에는 지연 여유를 조금 더 허용
   const baseQuality = judgeTimingPosition(serverPos);
   if (baseQuality !== "MISS") {
     return { quality: baseQuality, needlePos: serverPos };

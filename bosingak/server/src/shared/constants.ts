@@ -1,19 +1,19 @@
-/** Simulation rate in Hz. One input advances exactly one step at this rate. */
+/** 시뮬레이션 주파수(Hz). 입력 한 번마다 이 주파수 기준 한 단계 진행 */
 export const TICK_RATE = 30;
 
 export const ARENA_WIDTH = 800;
 export const ARENA_HEIGHT = 600;
 
-/** Half-extent of a player square, used for wall clamping. */
+/** 벽 경계 제한에 사용하는 플레이어 사각형의 반쪽 크기 */
 export const PLAYER_HALF = 12;
 
-/** Units per second at full stick. */
+/** 입력을 최대로 했을 때 초당 이동 거리 */
 export const PLAYER_SPEED = 260;
 
-/** Maximum concurrent clients per Bosingak room */
+/** 보신각 방의 최대 동시 접속자 수 */
 export const MAX_ROOM_CLIENTS = 100;
 
-/** 3D World Boundaries (in meters) */
+/** 3D 월드 경계(미터 단위) */
 export const WORLD_BOUNDS = {
   minX: -40,
   maxX: 40,
@@ -23,7 +23,7 @@ export const WORLD_BOUNDS = {
   maxY: 10,
 } as const;
 
-/** Player Animation / Action States */
+/** 플레이어 애니메이션 및 행동 상태 */
 export const PLAYER_STATES = {
   IDLE: "IDLE",
   WALKING: "WALKING",
@@ -34,7 +34,7 @@ export const PLAYER_STATES = {
 
 export type PlayerStateKey = keyof typeof PLAYER_STATES;
 
-/** Prayer Styles (DAY 13) */
+/** 기도 방식(13일 차) */
 export const PRAYER_TYPES = {
   NONE: "",
   EYES_CLOSED: "EYES_CLOSED",
@@ -54,28 +54,28 @@ export const VALID_PRAYER_TYPES = new Set<string>([
   PRAYER_TYPES.GENERAL,
 ]);
 
-/** Maximum ropes available around the bell */
+/** 종 주변에서 사용할 수 있는 줄의 최대 개수 */
 export const MAX_ROPES = 5;
 
-/** Required successful cooperative swings to ring the bell */
+/** 종을 울리는 데 필요한 협동 반동 성공 횟수 */
 export const REQUIRED_SWINGS_TO_STRIKE = 4;
 
-/** Timing game pendulum & judgment constants (DAY 11 & 12) */
+/** 타이밍 게임 진자 및 판정 상수(11~12일 차) */
 export const TIMING_CONFIG = {
-  /** Base half-sweep duration (0 -> 1) in ms */
+  /** 기본 반주기 시간(0에서 1까지, 밀리초) */
   baseHalfCycleMs: 1150,
-  /** Speedup reduction per completed swing step (ms) */
+  /** 반동 단계 성공마다 줄어드는 시간(밀리초) */
   stepReductionMs: 120,
   minHalfCycleMs: 720,
-  /** Perfect zone bounds [0.44, 0.56] */
+  /** PERFECT 판정 범위 [0.44, 0.56] */
   perfectMin: 0.44,
   perfectMax: 0.56,
-  /** Good zone bounds [0.28, 0.72] */
+  /** GOOD 판정 범위 [0.28, 0.72] */
   goodMin: 0.28,
   goodMax: 0.72,
-  /** Network latency tolerance for server verification (normalized 0..1 position delta) */
+  /** 서버 판정에 허용하는 네트워크 지연 오차(0~1 정규화 위치 차이) */
   networkTolerance: 0.14,
-  /** Cooperative input collection timeout after the first participant presses Space (ms) */
+  /** 첫 참여자가 스페이스바를 누른 뒤 협동 입력을 모으는 제한 시간(밀리초) */
   coopCollectWindowMs: 1800,
 } as const;
 

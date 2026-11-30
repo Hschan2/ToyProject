@@ -8,6 +8,7 @@ import { DayProgressHUD } from "./components/ui/DayProgressHUD";
 import { RopeInteractionPrompt } from "./components/ui/RopeInteractionPrompt";
 import { BellTimingGame } from "./components/ui/BellTimingGame";
 import { PrayerActions } from "./components/ui/PrayerActions";
+import { CandleActions } from "./components/ui/CandleActions";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { useAudioStore } from "./store/useAudioStore";
 import { useBellStore } from "./store/useBellStore";
@@ -20,7 +21,7 @@ export const App: React.FC = () => {
   const isBellRingingStore = useBellStore((state) => state.isBellRinging);
   const isHoldingRope = useBellStore((state) => state.isHoldingRope);
 
-  // Auto-connect on startup with a default guest nickname
+  // 앱 시작 시 기본 게스트 닉네임으로 자동 접속
   useEffect(() => {
     const defaultNickname = `관람객_${Math.floor(1000 + Math.random() * 9000)}`;
     colyseusManager.connect(defaultNickname);
@@ -30,17 +31,17 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Handle bell strike from UI or hotkey (Space bar) when not in mini-game
+  // 미니게임 중이 아닐 때 UI 또는 스페이스바 입력으로 종 울림 처리
   const handleRingBell = useCallback(() => {
     ringBellAudio();
     setIsRinging(true);
-    // Reset ringing state after the impulse phase
+    // 타격 동작이 끝난 뒤 종 울림 상태 초기화
     setTimeout(() => {
       setIsRinging(false);
     }, 400);
   }, [ringBellAudio]);
 
-  // Spacebar key listener for direct strike only when NOT participating in timing game
+  // 타이밍 게임에 참여하지 않을 때만 종을 직접 울리는 스페이스바 입력 처리
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
@@ -59,35 +60,36 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <div className="app-container">
-        {/* 3D WebGL Canvas Layer */}
+        {/* 3D WebGL 캔버스 레이어 */}
         <div className="canvas-wrapper">
           <BosingakCanvas isRinging={isRinging || isBellRingingStore} />
         </div>
 
-        {/* 2D Glassmorphism UI Overlay */}
+        {/* 2D 유리 효과 UI 레이어 */}
         <div className="ui-overlay">
-          {/* Top Navigation & Status */}
+          {/* 상단 메뉴 및 상태 */}
           <Header />
 
-          {/* DAY 9: Contextual Rope Interaction Prompt */}
+          {/* DAY 9: 상황에 따른 줄 상호작용 안내 */}
           <RopeInteractionPrompt />
 
           <PrayerActions />
+          <CandleActions />
 
-          {/* DAY 10: 1-Player Bell Striking Timing Mini-game */}
+          {/* DAY 10: 1인 종 치기 타이밍 미니게임 */}
           <BellTimingGame />
 
-          {/* Milestone HUD Popup */}
+          {/* 진행 단계 HUD 팝업 */}
           <DayProgressHUD />
 
-          {/* Bottom Controls Bar */}
+          {/* 하단 조작 메뉴 */}
           <div className="ui-bottom-bar">
             <ViewModeSelector />
             <AudioControl onRingBell={handleRingBell} />
           </div>
         </div>
 
-        {/* Modals */}
+        {/* 모달 창 */}
         <ConnectionModal />
       </div>
     </ErrorBoundary>

@@ -8,6 +8,7 @@ import {
   type CoopRoundResultPayload,
 } from "../store/useBellStore";
 import { usePrayerStore } from "../store/usePrayerStore";
+import { useCandleStore } from "../store/useCandleStore";
 import type { RemotePlayer, PlayerActionState, PrayerType } from "../types";
 
 interface SyncedPlayerSchema {
@@ -62,7 +63,7 @@ class ColyseusClientManager {
 
       const callbacks = Callbacks.get(this.room);
 
-      // Listen for player additions and property changes
+      // 플레이어 추가 및 속성 변경 수신
       callbacks.onAdd("players", (rawPlayer: unknown, key: unknown) => {
         const player = rawPlayer as SyncedPlayerSchema;
         const sessionId = String(key);
@@ -86,10 +87,10 @@ class ColyseusClientManager {
 
         syncPlayer();
 
-        // Listen for realtime position and state property updates
+        // 실시간 위치 및 상태 속성 변경 수신
         callbacks.onChange(player, () => {
           syncPlayer();
-          // Update rope occupation state in useBellStore
+          // useBellStore의 줄 점유 상태 갱신
           if (sessionId !== this.room?.sessionId) {
             if (player.isHoldingRope && typeof player.ropeIndex === "number" && player.ropeIndex >= 0) {
               useBellStore.getState().setOccupant(player.ropeIndex, {
@@ -103,17 +104,18 @@ class ColyseusClientManager {
         });
       });
 
-      // Listen for player removals
+      // 플레이어 퇴장 수신
       callbacks.onRemove("players", (_rawPlayer: unknown, key: unknown) => {
         const sessionId = String(key);
         useNetworkStore.getState().removePlayer(sessionId);
         useBellStore.getState().clearOccupantBySession(sessionId);
       });
 
-      // DAY 9 & 10: Register real-time bell and rope network event listeners
+      // DAY 9 & 10: 종 및 줄 관련 실시간 네트워크 이벤트 등록
       this.room.onMessage("rope_grab_result", (message: { success: boolean; ropeIndex?: number; reason?: string }) => {
         if (message.success && typeof message.ropeIndex === "number") {
           usePrayerStore.getState().stopPrayer();
+          useCandleStore.getState().putDownCandle();
           useBellStore.getState().setHoldingRope(true, message.ropeIndex);
         } else {
           console.warn("[ColyseusClientManager] Rope grab rejected:", message.reason);
@@ -144,7 +146,7 @@ class ColyseusClientManager {
         }
       });
 
-      // DAY 11 & 12: Cooperative bell timing synchronization
+      // DAY 11 & 12: 협동 종 치기 타이밍 동기화
       this.room.onMessage("coop_round_state", (payload: CoopRoundStatePayload) => {
         useBellStore.getState().syncCoopRoundState(payload);
       });
@@ -175,7 +177,7 @@ class ColyseusClientManager {
         useBellStore.getState().syncRemoteBellStrike(message.bellRungCount, isSelf);
       });
 
-      // DAY 13: Prayer state broadcast
+      // DAY 13: 기도 상태 브로드캐스트
       this.room.onMessage(
         "player_prayer_changed",
         (message: { sessionId: string; state: string; prayerType: PrayerType | "" }) => {
@@ -191,7 +193,7 @@ class ColyseusClientManager {
         }
       );
 
-      // Handle room leave
+      // 방 퇴장 처리
       this.room.onLeave((code) => {
         console.warn(`[ColyseusClientManager] Left room with code: ${code}`);
         useNetworkStore.getState().reset();
@@ -261,7 +263,7 @@ class ColyseusClientManager {
    */
   public grabRope(ropeIndex?: number) {
     if (!this.room) {
-      // Offline fallback: grab immediately in local store
+      // 오프라인 대체 동작: 로컬 저장소에서 즉시 줄 잡기 처리
       const target = typeof ropeIndex === "number" ? ropeIndex : 0;
       useBellStore.getState().setHoldingRope(true, target);
       return;
@@ -280,7 +282,7 @@ class ColyseusClientManager {
    */
   public releaseRope() {
     if (!this.room) {
-      // Offline fallback: release immediately in local store
+      // 오프라인 대체 동작: 로컬 저장소에서 즉시 줄 놓기 처리
       useBellStore.getState().setHoldingRope(false);
       return;
     }
@@ -313,7 +315,7 @@ class ColyseusClientManager {
    * DAY 13: Start & Stop Prayer Actions
    */
   public startPrayer(prayerType: PrayerType) {
-    if (useBellStore.getState().isHoldingRope) return;
+    if (useBellStore.getState().isHoldingRope || useCandleStore.getState().hasCandle) return;
     usePrayerStore.getState().startPrayer(prayerType);
     if (!this.room) return;
     try {
@@ -330,6 +332,16 @@ class ColyseusClientManager {
       this.room.send("stop_prayer");
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send stop_prayer:", err);
+    }
+  }
+
+  /** DAY 14: 로컬 플레이어의 촛불 소지 상태 동기화 */
+  public setCandle(hasCandle: boolean) {
+    if (!this.room) return;
+    try {
+      this.room.send("set_candle", { hasCandle });
+    } catch (err) {
+      console.error("[ColyseusClientManager] Failed to update candle state:", err);
     }
   }
 }

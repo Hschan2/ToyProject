@@ -75,7 +75,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
     } else if (state === "PRAYING") {
       idlePhaseRef.current += dt * 1.5;
 
-      // 2. Prayer Pose (Hands joined at chest level, head bowed gently)
+      // 2. Prayer Pose (가슴 앞에서 손을 모으고 고개를 살짝 숙인 자세)
       leftLegRef.current.rotation.x = 0;
       leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
@@ -174,13 +174,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
 
   return (
     <group name="CharacterMesh">
-      {/* 1. Ground Contact Shadow Disc */}
+      {/* 1. 바닥에 드리운 그림자 */}
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.42, 24]} />
         <meshBasicMaterial color="#000000" transparent opacity={0.35} />
       </mesh>
 
-      {/* Local Player Selection Aura / Ring */}
+      {/* 로컬 플레이어 표시 원형 효과 */}
       {isLocal && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.48, 0.54, 32]} />
@@ -188,19 +188,19 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         </mesh>
       )}
 
-      {/* 2. Main Character Body Hierarchy */}
+      {/* 2. 캐릭터 본체 구조 */}
       <group ref={bodyRef} position={[0, 0, 0]}>
         {/* ============================================================ */}
         {/* HEAD & GAT (갓)                                              */}
         {/* ============================================================ */}
         <group ref={headRef} position={[0, 1.48, 0]}>
-          {/* Stylized Face & Head */}
+          {/* 양식화한 얼굴과 머리 */}
           <mesh position={[0, 0.05, 0]} castShadow>
             <sphereGeometry args={[0.22, 20, 20]} />
             <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
           </mesh>
 
-          {/* Cute stylized eyes */}
+          {/* 귀엽게 표현한 눈 */}
           <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[-0.07, 0.07, 0.19]}>
             <sphereGeometry args={[0.024, 12, 12]} />
             <meshBasicMaterial color="#1a1a1a" />
@@ -210,7 +210,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
             <meshBasicMaterial color="#1a1a1a" />
           </mesh>
 
-          {/* Warm blush on cheeks */}
+          {/* 볼의 따뜻한 홍조 */}
           <mesh position={[-0.12, 0.02, 0.17]}>
             <sphereGeometry args={[0.032, 12, 12]} />
             <meshBasicMaterial color="#ff9e9e" transparent opacity={0.65} />
@@ -271,7 +271,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           <meshStandardMaterial color={palette.trim} roughness={0.5} />
         </mesh>
 
-        {/* Upper Robe Chest */}
+        {/* 저고리 윗부분 */}
         <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.22, 0.26, 0.38, 16]} />
           <meshStandardMaterial color={palette.robe} roughness={0.65} />
@@ -289,7 +289,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           <meshStandardMaterial color={palette.sash} roughness={0.5} />
         </mesh>
 
-        {/* Lower Robe Skirt (자연스럽게 퍼지는 두루마기 자락) */}
+        {/* 두루마기 아랫자락 (자연스럽게 퍼지는 두루마기 자락) */}
         <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.26, 0.32, 0.42, 16]} />
           <meshStandardMaterial color={palette.robe} roughness={0.7} />
@@ -298,28 +298,28 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* ============================================================ */}
         {/* ARMS (어깨 및 한복 소매)                                     */}
         {/* ============================================================ */}
-        {/* Left Arm */}
+        {/* 왼팔 */}
         <group ref={leftArmRef} position={[-0.3, 1.25, 0]}>
-          {/* Shoulder & Sleeve */}
+          {/* 어깨와 소매 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.085, 0.1, 0.36, 12]} />
             <meshStandardMaterial color={palette.robe} roughness={0.65} />
           </mesh>
-          {/* Hand */}
+          {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
             <sphereGeometry args={[0.055, 12, 12]} />
             <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
           </mesh>
         </group>
 
-        {/* Right Arm */}
+        {/* 오른팔 */}
         <group ref={rightArmRef} position={[0.3, 1.25, 0]}>
-          {/* Shoulder & Sleeve */}
+          {/* 어깨와 소매 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.085, 0.1, 0.36, 12]} />
             <meshStandardMaterial color={palette.robe} roughness={0.65} />
           </mesh>
-          {/* Hand */}
+          {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
             <sphereGeometry args={[0.055, 12, 12]} />
             <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
@@ -329,7 +329,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* ============================================================ */}
         {/* LEGS (한복 바지 & 버선/신발)                                 */}
         {/* ============================================================ */}
-        {/* Left Leg */}
+        {/* 왼쪽 다리 */}
         <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
           {/* Trousers (바지) */}
           <mesh position={[0, -0.18, 0]} castShadow>
@@ -343,7 +343,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           </mesh>
         </group>
 
-        {/* Right Leg */}
+        {/* 오른쪽 다리 */}
         <group ref={rightLegRef} position={[0.14, 0.5, 0]}>
           {/* Trousers (바지) */}
           <mesh position={[0, -0.18, 0]} castShadow>

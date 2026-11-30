@@ -39,7 +39,7 @@ const PLAZA_OBSTACLES: PillarCoords[] = [
 
 /**
  * Calculates terrain elevation (Y) at position (X, Z).
- * Handles the plaza floor, front entrance stairs ramp, and belfry upper deck floor.
+ * 처리s the plaza floor, front entrance stairs ramp, and belfry upper deck floor.
  */
 export function getTerrainHeight(x: number, z: number, currentY: number = 0): number {
   // 1. Front Entrance Stairs corridor: X in [-3.25, 3.25]

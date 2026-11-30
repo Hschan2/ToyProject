@@ -17,7 +17,7 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
   const swingAngle = useRef(0);
   const ringProgress = useRef(0);
 
-  // Animate gentle bell swinging / vibrating when struck
+  // 타격 시 종이 부드럽게 흔들리거나 진동하도록 애니메이션
   useFrame((_, delta) => {
     if (!bellGroupRef.current) return;
 
@@ -28,7 +28,7 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
     if (ringProgress.current > 0) {
       ringProgress.current = Math.max(0, ringProgress.current - delta * 0.15);
       swingAngle.current += delta * 6;
-      // Gentle dampening swing around X-axis
+      // X축을 중심으로 서서히 감쇠하는 흔들림
       const amp = ringProgress.current * 0.04;
       bellGroupRef.current.rotation.x = Math.sin(swingAngle.current) * amp;
       bellGroupRef.current.rotation.z = Math.cos(swingAngle.current * 0.8) * (amp * 0.4);
@@ -55,13 +55,13 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
       {/* ============================================================ */}
       {/* 1. UPPER HEAVY SUPPORT BEAM & CHAINS (종 지지 대들보 및 쇠사슬) */}
       {/* ============================================================ */}
-      {/* Heavy Crossbeam */}
+      {/* 무거운 가로 대들보 */}
       <mesh position={[0, 1.8, 0]} castShadow>
         <boxGeometry args={[0.7, 0.7, 8.8]} />
         <meshStandardMaterial color="#2d1c15" roughness={0.7} />
       </mesh>
 
-      {/* Hanging Bronze Straps / Chains */}
+      {/* 매달린 청동 띠와 쇠사슬 */}
       <mesh position={[0, 1.3, -0.4]} castShadow>
         <cylinderGeometry args={[0.07, 0.07, 0.9, 12]} />
         <meshStandardMaterial {...bronzeMat} />
@@ -143,7 +143,7 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
           <meshStandardMaterial {...bronzeGoldMat} />
         </mesh>
 
-        {/* Inner Hollow Cavity */}
+        {/* 내부 빈 공간 */}
         <mesh position={[0, -1.4, 0]}>
           <cylinderGeometry args={[0.7, 1.25, 2.3, 24, 1, true]} />
           <meshStandardMaterial color="#1a150f" side={THREE.BackSide} roughness={0.9} />

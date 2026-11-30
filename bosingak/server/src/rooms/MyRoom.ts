@@ -49,7 +49,7 @@ interface SwingSubmission {
 }
 
 export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
-  // Up to 100 players in one virtual Bosingak space as planned
+  // 기획에 따라 가상 보신각 공간에 최대 100명 입장
   maxClients = MAX_ROOM_CLIENTS;
   state = new MyRoomState();
 
@@ -223,7 +223,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         this.startNewCoopRound(true);
       }
     } else {
-      // One or more missed: preserve previous swingStep and retry only the failed step
+      // 한 명 이상 놓친 경우 이전 swingStep은 유지하고 실패한 단계만 재시도
       this.broadcast("coop_round_result", {
         roundId: this.state.coopRoundId,
         success: false,
@@ -244,7 +244,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
     this.setFixedTimestep((ctx) => this.step(ctx), TICK_RATE);
 
-    // Register 3D position synchronization message with security clamping
+    // 보안 범위 제한을 적용해 3D 위치 동기화 메시지 등록
     this.onMessage("update_position", (client, message: UpdatePositionMessage) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
@@ -277,7 +277,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     });
 
-    // Register nickname change message with sanitization
+    // 닉네임 정제 후 변경 메시지 등록
     this.onMessage("set_nickname", (client, newNickname: unknown) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
@@ -285,7 +285,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.nickname = sanitizeNickname(newNickname);
     });
 
-    // Register state change message (e.g. PRAYING, IDLE)
+    // 상태 변경 메시지 등록(예: PRAYING, IDLE)
     this.onMessage("set_state", (client, newState: unknown) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
@@ -298,10 +298,10 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     });
 
-    // DAY 13: Start & Stop Prayer Actions
+    // 13일 차: 기도 시작 및 종료 동작
     this.onMessage("start_prayer", (client, message?: { prayerType?: string }) => {
       const player = this.state.players.get(client.sessionId);
-      if (!player || player.isHoldingRope) return;
+      if (!player || player.isHoldingRope || player.hasCandle) return;
 
       const requested = typeof message?.prayerType === "string" ? message.prayerType : "";
       const prayerType = VALID_PRAYER_TYPES.has(requested) ? requested : "GENERAL";
@@ -332,7 +332,25 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       });
     });
 
-    // DAY 9 & 12: Grab rope interaction (Max 5 players, server authority)
+    // 14일 차: 촛불 상태는 서버가 관리하며 줄 잡기·기도와 동시에 할 수 없음
+    this.onMessage("set_candle", (client, message?: { hasCandle?: boolean }) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || typeof message?.hasCandle !== "boolean") return;
+      if (message.hasCandle && player.isHoldingRope) return;
+
+      player.hasCandle = message.hasCandle;
+      if (message.hasCandle && player.state === PLAYER_STATES.PRAYING) {
+        player.state = PLAYER_STATES.IDLE;
+        player.prayerType = "";
+        this.broadcast("player_prayer_changed", {
+          sessionId: client.sessionId,
+          state: PLAYER_STATES.IDLE,
+          prayerType: "",
+        });
+      }
+    });
+
+    // 9·12일 차: 줄 잡기 상호작용(최대 5명, 서버에서 판정)
     this.onMessage("grab_rope", (client, message?: { ropeIndex?: number }) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
@@ -354,7 +372,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         return;
       }
 
-      // Collect occupied ropes
+      // 점유 중인 줄 확인
       const occupiedRopes = new Map<number, string>();
       for (const [sId, p] of this.state.players) {
         if (p.isHoldingRope && p.ropeIndex >= 0 && p.ropeIndex < MAX_ROPES) {
@@ -362,7 +380,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         }
       }
 
-      // Enforce 5 players maximum limit
+      // 최대 5명 제한 적용
       if (occupiedRopes.size >= MAX_ROPES) {
         client.send("rope_grab_result", {
           success: false,
@@ -373,7 +391,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
       let targetIndex = typeof message?.ropeIndex === "number" ? message.ropeIndex : -1;
       if (targetIndex < 0 || targetIndex >= MAX_ROPES || occupiedRopes.has(targetIndex)) {
-        // Find first available slot (0 -> 1 -> 2 -> 3 -> 4)
+        // 첫 번째 빈 줄 찾기(0부터 4까지 순서대로)
         for (let i = 0; i < MAX_ROPES; i++) {
           if (!occupiedRopes.has(i)) {
             targetIndex = i;
@@ -392,6 +410,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
       const ropeCfg = ROPE_CONFIGS[targetIndex];
       player.isHoldingRope = true;
+      player.hasCandle = false;
       player.ropeIndex = targetIndex;
       player.state = PLAYER_STATES.HOLDING_ROPE;
       player.prayerType = "";
@@ -421,7 +440,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     });
 
-    // DAY 9 & 12: Release rope interaction
+    // 9·12일 차: 줄 놓기 상호작용
     this.onMessage("release_rope", (client) => {
       const player = this.state.players.get(client.sessionId);
       if (!player || !player.isHoldingRope) return;
@@ -476,12 +495,12 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
           typeof message?.roundId === "number" &&
           message.roundId !== this.state.coopRoundId
         ) {
-          // Stale round input ignored
+          // 지난 라운드의 입력은 무시
           return;
         }
 
         if (this.roundSubmissions.has(client.sessionId)) {
-          // Prevent duplicate input within same round
+          // 같은 라운드에서 중복 입력 방지
           return;
         }
 
@@ -537,7 +556,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     );
 
-    // Heartbeat clock for weather and server time
+    // 날씨 및 서버 시간 갱신용 주기 타이머
     this.clock.setInterval(() => {
       this.state.serverTime = Date.now();
     }, 1000);
@@ -547,7 +566,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     const rawNickname = options?.nickname;
     const nickname = sanitizeNickname(rawNickname);
 
-    // Deterministic spawn ring
+    // 순서가 일정한 원형 생성 위치
     const angle = this.joinCount++ * 2.399963;
     const spawnZ = 12 + Math.cos(angle) * 4;
 
@@ -569,7 +588,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
     this.state.players.set(client.sessionId, player);
 
-    // Send active cooperative round snapshot to newly joined player/spectator
+    // 새로 입장한 플레이어와 관전자에게 진행 중인 협동 라운드 상태 전송
     client.send("coop_round_state", this.buildCoopRoundPayload());
   }
 
@@ -631,6 +650,6 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   }
 
   onReconnect(client: Client) {
-    // Reconnected
+    // 재접속 완료
   }
 }

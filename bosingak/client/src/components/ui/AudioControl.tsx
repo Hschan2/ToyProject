@@ -14,13 +14,13 @@ export const AudioControl: React.FC<AudioControlProps> = ({ onRingBell }) => {
 
   return (
     <div className="audio-control-panel">
-      {/* Bell Strike Test Button */}
+      {/* 종소리 테스트 버튼 */}
       <button className="bell-strike-btn" onClick={handleRingClick}>
         <span className="bell-emoji">🔔</span>
         <span className="bell-text">보신각 대범종 타종 (울리기)</span>
       </button>
 
-      {/* Wind Ambient Toggle */}
+      {/* 바람 환경음 전환 */}
       <button
         className={`wind-toggle-btn ${isWindActive ? "active" : ""}`}
         onClick={toggleWind}
@@ -30,7 +30,7 @@ export const AudioControl: React.FC<AudioControlProps> = ({ onRingBell }) => {
         <span>{isWindActive ? "바람 소리 켜짐" : "바람 소리 끄기"}</span>
       </button>
 
-      {/* Mute Button */}
+      {/* 음소거 버튼 */}
       <button
         className={`mute-btn ${isMuted ? "muted" : ""}`}
         onClick={toggleMute}
@@ -39,7 +39,7 @@ export const AudioControl: React.FC<AudioControlProps> = ({ onRingBell }) => {
         {isMuted ? "🔇" : "🔊"}
       </button>
 
-      {/* Volume Slider */}
+      {/* 음량 조절 슬라이더 */}
       <input
         type="range"
         min="0"

@@ -37,13 +37,13 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="header-status-group">
-        {/* Real-time Clock */}
+        {/* 실시간 시계 */}
         <div className="time-badge">
           <span className="time-icon">🌙</span>
           <span className="time-text">서울 {timeString}</span>
         </div>
 
-        {/* Server Connection Status */}
+        {/* 서버 연결 상태 */}
         <div
           className={`server-badge ${isConnected ? "online" : isConnecting ? "connecting" : "offline"}`}
           onClick={() => setShowNicknameModal(true)}
@@ -59,7 +59,7 @@ export const Header: React.FC = () => {
           </span>
         </div>
 
-        {/* DAY 1-10 Milestone HUD Toggle */}
+        {/* 1~10일 차 진행 HUD 전환 */}
         <button
           className={`hud-toggle-btn ${isHelpOpen ? "active" : ""}`}
           onClick={() => setIsHelpOpen(!isHelpOpen)}

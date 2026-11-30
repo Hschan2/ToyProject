@@ -13,11 +13,11 @@ function createMoonTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  // Moon base pale ivory
+  // 달의 옅은 상아색 바탕
   ctx.fillStyle = "#fff8e7";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Lunar Maria (Dark basalt plains)
+  // 달의 어두운 현무암 평원
   ctx.fillStyle = "#d8cfbc";
   const mariaPlains = [
     { x: 180, y: 160, r: 85 },
@@ -31,7 +31,7 @@ function createMoonTexture(): THREE.CanvasTexture | null {
     ctx.fill();
   });
 
-  // Soft lunar noise
+  // 은은한 달 표면 노이즈
   for (let i = 0; i < 4000; i++) {
     const px = Math.random() * 512;
     const py = Math.random() * 512;
@@ -51,12 +51,12 @@ function createMoonTexture(): THREE.CanvasTexture | null {
 export const NightSky: React.FC = () => {
   const moonTexture = useMemo(() => createMoonTexture(), []);
 
-  // Moon position high in the southern-eastern sky
+  // 남동쪽 하늘 높이 위치한 달
   const moonPosition: [number, number, number] = [28, 38, -32];
 
   return (
     <group name="NightSky">
-      {/* 1. Deep Midnight Dome Background */}
+      {/* 1. 깊은 자정 하늘 배경 */}
       <mesh position={[0, 0, 0]}>
         <sphereGeometry args={[95, 32, 32]} />
         <meshBasicMaterial
@@ -65,7 +65,7 @@ export const NightSky: React.FC = () => {
         />
       </mesh>
 
-      {/* 2. Shimmering Stars in Deep Night Sky */}
+      {/* 2. 깊은 밤하늘에 반짝이는 별 */}
       <Stars
         radius={85}
         depth={40}
@@ -78,7 +78,7 @@ export const NightSky: React.FC = () => {
 
       {/* 3. Luminous Full Moon (보름달) */}
       <group position={moonPosition}>
-        {/* Moon Sphere Body */}
+        {/* 달 구체 본체 */}
         <mesh>
           <sphereGeometry args={[4.2, 32, 32]} />
           <meshBasicMaterial
@@ -87,7 +87,7 @@ export const NightSky: React.FC = () => {
           />
         </mesh>
 
-        {/* Soft Moon Halo / Atmospheric Glow Disc */}
+        {/* 부드러운 달무리 및 대기광 */}
         <mesh position={[0, 0, 0.2]}>
           <planeGeometry args={[14, 14]} />
           <meshBasicMaterial

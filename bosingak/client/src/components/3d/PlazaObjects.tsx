@@ -36,7 +36,7 @@ const StoneLantern: React.FC<{ position: [number, number, number] }> = ({ positi
         <meshStandardMaterial color="#43464e" roughness={0.8} />
       </mesh>
 
-      {/* Glowing Warm Fire Inner Core */}
+      {/* 따뜻하게 빛나는 불꽃 중심 */}
       <mesh position={[0, 1.65, 0]}>
         <sphereGeometry args={[0.18, 16, 16]} />
         <meshBasicMaterial color="#ffaa33" />
@@ -75,13 +75,13 @@ const KoreanPineTree: React.FC<{ position: [number, number, number]; rotationY?:
 }) => {
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
-      {/* Lower Curved Trunk */}
+      {/* 아래쪽으로 휜 줄기 */}
       <mesh position={[0, 1.6, 0]} rotation={[0.08, 0, 0.12]} castShadow receiveShadow>
         <cylinderGeometry args={[0.32, 0.45, 3.2, 12]} />
         <meshStandardMaterial color="#3d271d" roughness={0.9} />
       </mesh>
 
-      {/* Upper Bending Trunk */}
+      {/* 위쪽으로 뻗은 줄기 */}
       <mesh position={[0.3, 3.8, 0.1]} rotation={[-0.15, 0, 0.22]} castShadow>
         <cylinderGeometry args={[0.2, 0.32, 2.2, 10]} />
         <meshStandardMaterial color="#3d271d" roughness={0.9} />
@@ -111,19 +111,19 @@ const KoreanPineTree: React.FC<{ position: [number, number, number]; rotationY?:
 export const PlazaObjects: React.FC = () => {
   return (
     <group name="PlazaSurroundings">
-      {/* 4 Traditional Octagonal Stone Lanterns around Belfry Corners */}
+      {/* 누각 모서리 주변의 전통 팔각 석등 4개 */}
       <StoneLantern position={[-12, 0, 12]} />
       <StoneLantern position={[12, 0, 12]} />
       <StoneLantern position={[-12, 0, -12]} />
       <StoneLantern position={[12, 0, -12]} />
 
-      {/* Korean Pine Trees Framing the Belfry */}
+      {/* 누각 주변을 둘러싼 한국 소나무 */}
       <KoreanPineTree position={[-17, 0, 6]} rotationY={0.4} scale={1.15} />
       <KoreanPineTree position={[17, 0, 8]} rotationY={-0.6} scale={1.25} />
       <KoreanPineTree position={[-16, 0, -8]} rotationY={1.2} scale={1.05} />
       <KoreanPineTree position={[16, 0, -10]} rotationY={-1.5} scale={1.1} />
 
-      {/* Outer Stone Guardrail Posts along Plaza front */}
+      {/* 광장 앞쪽 바깥 돌 난간 기둥 */}
       {[-8, -4, 4, 8].map((x, idx) => (
         <group key={`front-post-${idx}`} position={[x, 0, 13.5]}>
           <mesh position={[0, 0.5, 0]} castShadow receiveShadow>

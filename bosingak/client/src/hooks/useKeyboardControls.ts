@@ -23,7 +23,7 @@ export function useKeyboardControls(): React.RefObject<KeyboardState> {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore key events when typing into input fields
+      // 입력 필드에 입력 중인 키 이벤트 무시
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement

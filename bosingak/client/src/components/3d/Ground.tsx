@@ -10,11 +10,11 @@ function createFloorTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  // Base granite gray
+  // 화강암 바탕색
   ctx.fillStyle = "#2b2e35";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Stone tile grid lines
+  // 석재 타일 경계선
   ctx.strokeStyle = "#1b1d22";
   ctx.lineWidth = 4;
   const tileSize = 64;
@@ -32,7 +32,7 @@ function createFloorTexture(): THREE.CanvasTexture | null {
     ctx.stroke();
   }
 
-  // Subtle noise flecks for stone texture
+  // 돌 질감을 위한 은은한 노이즈 무늬
   for (let i = 0; i < 3000; i++) {
     const px = Math.random() * 512;
     const py = Math.random() * 512;
@@ -53,12 +53,12 @@ function createFloorTexture(): THREE.CanvasTexture | null {
  * Renders the stone tile plaza floor and surrounding environment.
  */
 export const Ground: React.FC = () => {
-  // Generate a procedural granite tile texture for the plaza floor
+  // 광장 바닥용 화강암 타일 질감을 절차적으로 생성
   const floorTexture = useMemo(() => createFloorTexture(), []);
 
   return (
     <group name="PlazaGround">
-      {/* Main Ground Plane */}
+      {/* 주 바닥면 */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.01, 0]}
@@ -73,7 +73,7 @@ export const Ground: React.FC = () => {
         />
       </mesh>
 
-      {/* Plaza Outer Stone Border Rim */}
+      {/* 광장 바깥쪽 돌 테두리 */}
       <mesh position={[0, 0.05, 0]} receiveShadow>
         <ringGeometry args={[24, 25.5, 64]} />
         <meshStandardMaterial

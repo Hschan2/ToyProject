@@ -16,20 +16,20 @@ export function sanitizeNickname(input: unknown, defaultPrefix: string = "관람
     return `${defaultPrefix}_${Math.floor(1000 + Math.random() * 9000)}`;
   }
 
-  // 1. Remove script tags and their inner content completely
+  // 1. 스크립트 태그와 내부 내용을 모두 제거
   let cleaned = input.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 
-  // 2. Remove any other HTML tags
+  // 2. 그 밖의 HTML 태그 제거
   cleaned = cleaned.replace(/<[^>]*>/g, "");
 
-  // 3. Remove dangerous punctuation and symbols
+  // 3. 위험한 문장 부호와 기호 제거
   cleaned = cleaned
     .replace(/[<>&"'`/\\]/g, "")
-    // Keep Korean, alphanumeric, spaces, underscores, and hyphens only
+    // 한글, 영문자와 숫자, 공백, 밑줄, 하이픈만 허용
     .replace(/[^\w\s\uAC00-\uD7A3\u3131-\u318E-]/g, "")
     .trim();
 
-  // 4. Truncate to maximum 12 characters
+  // 4. 최대 12자로 자르기
   cleaned = cleaned.slice(0, 12);
 
   if (cleaned.length === 0) {

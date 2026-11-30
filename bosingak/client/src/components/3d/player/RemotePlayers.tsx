@@ -6,6 +6,8 @@ import { CharacterModel } from "./CharacterModel";
 import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
 import type { RemotePlayer as RemotePlayerType } from "../../../types";
+import { PlayerCandle } from "../PlayerCandle";
+import { useBellStore } from "../../../store/useBellStore";
 
 const PALETTE_OPTIONS: (keyof typeof DEFAULT_PALETTES)[] = [
   "emerald",
@@ -27,6 +29,7 @@ function getPaletteForSession(sessionId: string): CharacterPalette {
 }
 
 const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) => {
+  const isBellRinging = useBellStore((state) => state.isBellRinging);
   const groupRef = useRef<THREE.Group>(null);
   const pos = useRef(new THREE.Vector3(player.x, player.y, player.z));
   const targetPos = useRef(new THREE.Vector3(player.x, player.y, player.z));
@@ -35,7 +38,7 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
 
   const palette = useMemo(() => getPaletteForSession(player.sessionId), [player.sessionId]);
 
-  // Update target when props change
+  // 속성 변경 시 목표값 갱신
   useEffect(() => {
     targetPos.current.set(player.x, player.y, player.z);
     targetRotationY.current = player.rotationY;
@@ -45,10 +48,10 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     if (!groupRef.current) return;
     const dt = Math.min(delta, 0.1);
 
-    // Smoothly interpolate position towards network target
+    // 네트워크 목표 위치까지 부드럽게 보간
     pos.current.lerp(targetPos.current, dt * 10);
 
-    // Smoothly interpolate rotation
+    // 회전을 부드럽게 보간
     let diff = targetRotationY.current - rotationY.current;
     while (diff < -Math.PI) diff += Math.PI * 2;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -74,6 +77,7 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
         state={displayState}
         isLocal={false}
       />
+      {player.hasCandle && <PlayerCandle isRinging={isBellRinging} />}
     </group>
   );
 };

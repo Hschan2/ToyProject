@@ -23,7 +23,7 @@ export function stepEntity(entity: EntityState, input: MoveInputLike, dt: number
   let dirX = input.moveX;
   let dirY = input.moveY;
 
-  // Normalize the diagonal, so it isn't faster than a straight line.
+  // 대각선 이동 속도가 직선 이동보다 빨라지지 않도록 정규화
   if (dirX !== 0 && dirY !== 0) {
     dirX *= Math.SQRT1_2;
     dirY *= Math.SQRT1_2;
@@ -38,8 +38,8 @@ export function stepEntity(entity: EntityState, input: MoveInputLike, dt: number
   const clampedX = clamp(x, PLAYER_HALF, ARENA_WIDTH - PLAYER_HALF);
   const clampedY = clamp(y, PLAYER_HALF, ARENA_HEIGHT - PLAYER_HALF);
 
-  // Hitting a wall also kills the velocity heading into it, so the reconciler
-  // replays the same stop the server did.
+  // 벽에 부딪히면 벽 방향 속도도 제거해 보정 로직이
+  // 서버와 동일한 정지 동작을 재현하도록 함
   if (clampedX !== x) { vx = 0; }
   if (clampedY !== y) { vy = 0; }
 

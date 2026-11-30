@@ -24,7 +24,7 @@ export const BellTimingGame: React.FC = () => {
   const coopParticipants = useBellStore((state) => state.coopParticipants);
   const markLocalRoundSubmitted = useBellStore((state) => state.markLocalRoundSubmitted);
 
-  // Moving needle position (0.0 to 1.0)
+  // 이동하는 지침의 위치(0.0~1.0)
   const [needlePos, setNeedlePos] = useState(0.5);
   const [hitFeedback, setHitFeedback] = useState<TimingQuality | null>(null);
 
@@ -40,10 +40,10 @@ export const BellTimingGame: React.FC = () => {
     };
   }, []);
 
-  // Current rope info
+  // 현재 줄 정보
   const ropeInfo = currentRopeIndex >= 0 ? ROPE_CONFIGS[currentRopeIndex] : null;
 
-  // Moving needle pendulum cycle
+  // 이동 지침의 왕복 주기
   useEffect(() => {
     if (!isHoldingRope || isBellRinging) return;
 
@@ -62,7 +62,7 @@ export const BellTimingGame: React.FC = () => {
     };
   }, [isHoldingRope, isBellRinging, swingStep, coopCycleStartTime]);
 
-  // Handle Swing Momentum Input
+  // 반동 입력 처리
   const handleStrikeInput = useCallback(() => {
     if (!isHoldingRope || isBellRinging || hasSubmittedRound) return;
 
@@ -86,7 +86,7 @@ export const BellTimingGame: React.FC = () => {
     colyseusManager.sendBellSwingInput(swingStep, quality, coopRoundId, currentPos);
   }, [isHoldingRope, isBellRinging, hasSubmittedRound, coopActive, swingStep, coopRoundId, recordSwing, markLocalRoundSubmitted]);
 
-  // Spacebar key listener for momentum input
+  // 반동 입력을 위한 스페이스바 키 처리
   useEffect(() => {
     if (!isHoldingRope || hasSubmittedRound) return;
 
@@ -106,7 +106,7 @@ export const BellTimingGame: React.FC = () => {
   return (
     <div className="bell-timing-game-container">
       <div className="timing-game-card">
-        {/* Header & Status */}
+        {/* 제목 및 상태 */}
         <div className="timing-game-header">
           <div className="header-left">
             <span className="timing-badge">🔔 1인 종 치기</span>
@@ -161,24 +161,24 @@ export const BellTimingGame: React.FC = () => {
           </div>
         )}
 
-        {/* Timing Bar & Moving Needle Indicator */}
+        {/* 타이밍 바 및 이동 지침 표시 */}
         <div className="timing-bar-wrapper">
           <div className="timing-track">
-            {/* Miss Zone (Left) */}
+            {/* 실패 구간(왼쪽) */}
             <div className="zone miss-left" />
 
-            {/* Good Zone (Cyan/Green) */}
+            {/* GOOD 구간(청록색/초록색) */}
             <div className="zone good-zone">
-              {/* Perfect Sweet Spot (Gold) */}
+              {/* PERFECT 구간(금색) */}
               <div className="zone perfect-zone">
                 <span className="perfect-label">PERFECT</span>
               </div>
             </div>
 
-            {/* Miss Zone (Right) */}
+            {/* 실패 구간(오른쪽) */}
             <div className="zone miss-right" />
 
-            {/* Moving Striker Mallet Needle */}
+            {/* 움직이는 당목 표시자 */}
             <div
               className="timing-needle"
               style={{ left: `${needlePos * 100}%` }}
@@ -188,7 +188,7 @@ export const BellTimingGame: React.FC = () => {
             </div>
           </div>
 
-          {/* Feedback Splash Popup */}
+          {/* 판정 결과 팝업 */}
           {hitFeedback && (
             <div className={`hit-feedback-popup ${hitFeedback.toLowerCase()}`}>
               {hitFeedback === "PERFECT" && "✨ PERFECT! ✨"}
@@ -198,7 +198,7 @@ export const BellTimingGame: React.FC = () => {
           )}
         </div>
 
-        {/* Action Controls & Instruction */}
+        {/* 조작 버튼 및 안내 */}
         <div className="timing-game-footer">
           <button
             className={`swing-action-btn ${isBellRinging ? "ringing" : ""}`}
