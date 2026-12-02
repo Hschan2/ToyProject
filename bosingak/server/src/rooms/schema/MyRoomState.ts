@@ -44,6 +44,7 @@ export type Player = SchemaType<typeof Player>;
 export const MyRoomState = schema({
   players: t.map(Player),
   weather: t.string(), // "CLEAR" | "CLOUDY" | "RAIN" | "SNOW"
+  weatherUpdatedAt: t.number(),
   bellRungCount: t.number(),
   swingStep: t.int8(), // Cooperative bell swing progress (0..4)
   coopRoundId: t.number(), // Increments on each swing round

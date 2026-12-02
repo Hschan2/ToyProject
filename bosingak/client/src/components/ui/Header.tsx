@@ -3,7 +3,7 @@ import { useNetworkStore } from "../../store/useNetworkStore";
 import { useUIStore } from "../../store/useUIStore";
 
 export const Header: React.FC = () => {
-  const { isConnected, isConnecting, players, nickname } = useNetworkStore();
+  const { isConnected, isConnecting, players, nickname, weather } = useNetworkStore();
   const setShowNicknameModal = useUIStore((state) => state.setShowNicknameModal);
   const setIsHelpOpen = useUIStore((state) => state.setIsHelpOpen);
   const isHelpOpen = useUIStore((state) => state.isHelpOpen);
@@ -28,6 +28,12 @@ export const Header: React.FC = () => {
   }, []);
 
   const totalPlayers = Math.max(1, players.size);
+  const weatherLabel = {
+    CLEAR: "맑음",
+    CLOUDY: "흐림",
+    RAIN: "비",
+    SNOW: "눈",
+  }[weather];
 
   return (
     <header className="bosingak-header">
@@ -41,6 +47,11 @@ export const Header: React.FC = () => {
         <div className="time-badge">
           <span className="time-icon">🌙</span>
           <span className="time-text">서울 {timeString}</span>
+        </div>
+
+        <div className="time-badge" title="서울 실시간 날씨 · 서버에서 10분마다 갱신">
+          <span aria-hidden="true">{weather === "RAIN" ? "🌧️" : weather === "SNOW" ? "❄️" : weather === "CLOUDY" ? "☁️" : "☀️"}</span>
+          <span className="time-text">서울 {weatherLabel}</span>
         </div>
 
         {/* 서버 연결 상태 */}

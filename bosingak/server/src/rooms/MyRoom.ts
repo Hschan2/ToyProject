@@ -71,6 +71,27 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   private roundSubmissions = new Map<string, SwingSubmission>();
   private collectTimer: Delayed | null = null;
   private autoReleaseTimer: Delayed | null = null;
+  private weatherTimer: Delayed | null = null;
+
+  private async refreshWeather() {
+    try {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=weather_code&timezone=Asia%2FSeoul";
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error(`Open-Meteo returned ${response.status}`);
+      const payload = await response.json() as { current?: { weather_code?: unknown } };
+      const code = payload.current?.weather_code;
+      if (typeof code !== "number" || !Number.isFinite(code)) throw new Error("Missing weather code");
+      const weather = code >= 71 && code <= 77 || code === 85 || code === 86 ? "SNOW"
+        : code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95 && code <= 99 ? "RAIN"
+        : code === 1 || code === 2 || code === 3 || code === 45 || code === 48 ? "CLOUDY"
+        : "CLEAR";
+      this.state.weather = weather;
+      this.state.weatherUpdatedAt = Date.now();
+    } catch (error) {
+      // Keep the last known value; newly created rooms start with CLEAR.
+      console.warn("[MyRoom] Weather refresh failed; keeping last known weather:", error);
+    }
+  }
 
   private clearCollectTimer() {
     if (this.collectTimer) {
@@ -237,10 +258,13 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
   onCreate(options: unknown) {
     this.state.weather = "CLEAR";
+    this.state.weatherUpdatedAt = 0;
     this.state.bellRungCount = 0;
     this.state.swingStep = 0;
     this.state.coopRoundId = 0;
     this.state.serverTime = Date.now();
+    void this.refreshWeather();
+    this.weatherTimer = this.clock.setInterval(() => void this.refreshWeather(), 10 * 60 * 1000);
 
     this.setFixedTimestep((ctx) => this.step(ctx), TICK_RATE);
 
@@ -629,6 +653,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   onDispose() {
     this.clearCollectTimer();
     this.clearAutoReleaseTimer();
+    if (this.weatherTimer) this.weatherTimer.clear();
   }
 
   /**

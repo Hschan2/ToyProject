@@ -271,6 +271,28 @@ class SoundManager {
     osc.start(now);
     osc.stop(now + 1.25);
   }
+
+  /** Plays a short warm chime when a candle is picked up. */
+  public playCandlePickup() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [659.25, 987.77].forEach((frequency, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + index * 0.09;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.1, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+      osc.connect(gain);
+      if (this.masterGain) gain.connect(this.masterGain);
+      osc.start(start);
+      osc.stop(start + 0.7);
+    });
+  }
 }
 
 export const soundManager = new SoundManager();

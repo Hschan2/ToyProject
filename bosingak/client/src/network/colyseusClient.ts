@@ -62,6 +62,13 @@ class ColyseusClientManager {
       store.setNickname(nickname);
 
       const callbacks = Callbacks.get(this.room);
+      callbacks.onChange(this.room.state, () => {
+        const state = this.room?.state as unknown as { weather?: string } | undefined;
+        const validWeather = ["CLEAR", "CLOUDY", "RAIN", "SNOW"];
+        if (state?.weather && validWeather.includes(state.weather)) {
+          useNetworkStore.getState().setWeather(state.weather as "CLEAR" | "CLOUDY" | "RAIN" | "SNOW");
+        }
+      });
 
       // 플레이어 추가 및 속성 변경 수신
       callbacks.onAdd("players", (rawPlayer: unknown, key: unknown) => {

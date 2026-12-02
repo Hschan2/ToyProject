@@ -10,7 +10,7 @@ interface CandleState {
   putDownCandle: () => void;
 }
 
-export const useCandleStore = create<CandleState>((set, get) => ({
+export const useCandleStore = create<CandleState>((set) => ({
   hasCandle: false,
   candleLit: false,
 

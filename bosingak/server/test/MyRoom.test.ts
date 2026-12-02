@@ -120,6 +120,98 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     assert.strictEqual(room.state.players.size, 0);
   });
 
+  it("synchronizes prayer, candle, movement, and animation state to room observers (DAY 16)", async () => {
+    const room = await colyseus.createRoom<MyRoomState>("my_room", {});
+    const actor = await colyseus.connectTo(room, { nickname: "행동 테스트" });
+    const observer = await colyseus.connectTo(room, { nickname: "관람자" });
+    const player = room.state.players.get(actor.sessionId);
+    assert.ok(player);
+
+    actor.send("start_prayer", { prayerType: "BUDDHIST" });
+    await room.waitForNextMessage();
+    assert.strictEqual(room.state.players.get(actor.sessionId)?.state, PLAYER_STATES.PRAYING);
+    assert.strictEqual(room.state.players.get(actor.sessionId)?.prayerType, "BUDDHIST");
+    assert.ok(room.state.players.has(observer.sessionId));
+
+    actor.send("stop_prayer");
+    await room.waitForNextMessage();
+    actor.send("set_candle", { hasCandle: true });
+    await room.waitForNextMessage();
+    actor.send("update_position", { x: 3, z: -4, rotationY: 1.2, state: PLAYER_STATES.WALKING });
+    await room.waitForNextMessage();
+
+    const synced = room.state.players.get(actor.sessionId);
+    assert.strictEqual(synced?.hasCandle, true);
+    assert.strictEqual(synced?.x, 3);
+    assert.strictEqual(synced?.z, -4);
+    assert.strictEqual(synced?.rotationY, 1.2);
+    assert.strictEqual(synced?.state, PLAYER_STATES.WALKING);
+  });
+
+  it("runs the DAY 19 multiplayer integration flow with multiple connected clients", async () => {
+    const room = await colyseus.createRoom<MyRoomState>("my_room", {});
+    const first = await colyseus.connectTo(room, { nickname: "integration-first" });
+    const second = await colyseus.connectTo(room, { nickname: "integration-second" });
+    const observer = await colyseus.connectTo(room, { nickname: "integration-observer" });
+    const firstPlayer = room.state.players.get(first.sessionId);
+    const secondPlayer = room.state.players.get(second.sessionId);
+    assert.ok(firstPlayer && secondPlayer);
+    assert.strictEqual(room.state.players.size, 3, "multiple clients share one room");
+
+    first.send("update_position", { x: 6, z: -8, state: PLAYER_STATES.WALKING });
+    await room.waitForNextMessage();
+    assert.strictEqual(room.state.players.get(first.sessionId)?.x, 6, "movement is applied to shared state");
+
+    const prayerEvent = observer.waitForMessage("player_prayer_changed");
+    first.send("start_prayer", { prayerType: "BUDDHIST" });
+    const prayer = await prayerEvent;
+    assert.strictEqual(prayer.sessionId, first.sessionId, "another client receives prayer updates");
+    assert.strictEqual(room.state.players.get(first.sessionId)?.prayerType, "BUDDHIST");
+
+    first.send("stop_prayer");
+    await room.waitForNextMessage();
+    first.send("set_candle", { hasCandle: true });
+    await room.waitForNextMessage();
+    assert.strictEqual(room.state.players.get(first.sessionId)?.hasCandle, true, "candle state is shared");
+
+    const grabBroadcast = observer.waitForMessage("rope_state_changed");
+    first.send("grab_rope", { ropeIndex: 0 });
+    const grabbed = await grabBroadcast;
+    assert.strictEqual(grabbed.sessionId, first.sessionId);
+    assert.strictEqual(grabbed.action, "grab");
+    assert.strictEqual(room.state.players.get(first.sessionId)?.hasCandle, false, "grabbing a rope puts down the candle");
+
+    const secondGrabBroadcast = observer.waitForMessage("rope_state_changed");
+    second.send("grab_rope", { ropeIndex: 1 });
+    assert.strictEqual((await secondGrabBroadcast).sessionId, second.sessionId);
+
+    const releaseBroadcast = observer.waitForMessage("rope_state_changed");
+    await first.leave();
+    const released = await releaseBroadcast;
+    assert.strictEqual(released.sessionId, first.sessionId, "leaving frees the held rope for everyone");
+    assert.strictEqual(room.state.players.has(first.sessionId), false);
+    assert.strictEqual(room.state.players.get(second.sessionId)?.isHoldingRope, true);
+
+    await second.leave();
+    await observer.leave();
+  });
+
+  it("shares rope assignment and cooperative swing progress in the room schema (DAY 17)", async () => {
+    const room = await colyseus.createRoom<MyRoomState>("my_room", {});
+    const first = await colyseus.connectTo(room);
+    const second = await colyseus.connectTo(room);
+
+    first.send("grab_rope", { ropeIndex: 1 });
+    await room.waitForNextMessage();
+    second.send("grab_rope", { ropeIndex: 3 });
+    await room.waitForNextMessage();
+
+    assert.strictEqual(room.state.players.get(first.sessionId)?.ropeIndex, 1);
+    assert.strictEqual(room.state.players.get(second.sessionId)?.ropeIndex, 3);
+    assert.strictEqual(room.state.players.get(first.sessionId)?.isHoldingRope, true);
+    assert.strictEqual(room.state.players.get(second.sessionId)?.isHoldingRope, true);
+  });
+
   it("handles rope grabbing and enforces maximum 5 players limit (DAY 9)", async () => {
     const room = await colyseus.createRoom<MyRoomState>("my_room", {});
     const clients = [];
@@ -178,6 +270,8 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     const room = await colyseus.createRoom<MyRoomState>("my_room", {});
     const client = await colyseus.connectTo(room, { nickname: "단독타종자" });
 
+    const observer = await colyseus.connectTo(room, { nickname: "bell-observer" });
+    const observerStrike = observer.waitForMessage("bell_strike");
     const firstRoundPromise = client.waitForMessage("coop_round_state");
     const waitGrab = room.waitForMessage("grab_rope");
     client.send("grab_rope", { ropeIndex: 0 });
@@ -219,5 +313,6 @@ describe("Bosingak Colyseus Server Test Suite", () => {
 
     assert.strictEqual(room.state.bellRungCount, initialBellCount + 1, "Bell count increments at 4th swing");
     assert.strictEqual(player?.state, PLAYER_STATES.RINGING, "Player enters RINGING state");
+    assert.strictEqual((await observerStrike).bellRungCount, initialBellCount + 1, "another client receives the bell strike");
   });
 });
