@@ -57,7 +57,7 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
     while (diff > Math.PI) diff -= Math.PI * 2;
     rotationY.current += diff * Math.min(1, dt * 12);
 
-    // Apply to group
+    // 플레이어 그룹에 적용한다.
     groupRef.current.position.copy(pos.current);
     groupRef.current.rotation.y = rotationY.current;
   });

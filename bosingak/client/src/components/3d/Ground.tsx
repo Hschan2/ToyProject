@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { BELFRY_CONFIG } from "../../constants";
+import type { WeatherType } from "../../types";
 
 function createFloorTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -49,10 +50,9 @@ function createFloorTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Ground & Plaza Platform Component
- * Renders the stone tile plaza floor and surrounding environment.
+ * 석재 타일 광장 바닥과 주변 바닥 장식을 렌더링한다.
  */
-export const Ground: React.FC = () => {
+export const Ground: React.FC<{ weather?: WeatherType }> = ({ weather = "CLEAR" }) => {
   // 광장 바닥용 화강암 타일 질감을 절차적으로 생성
   const floorTexture = useMemo(() => createFloorTexture(), []);
 
@@ -67,8 +67,8 @@ export const Ground: React.FC = () => {
         <planeGeometry args={[100, 100]} />
         <meshStandardMaterial
           map={floorTexture || undefined}
-          color={BELFRY_CONFIG.colors.stoneFloor}
-          roughness={0.88}
+          color={weather === "SNOW" ? "#dce8f1" : weather === "RAIN" ? "#657789" : BELFRY_CONFIG.colors.stoneFloor}
+          roughness={weather === "RAIN" ? 0.28 : weather === "SNOW" ? 0.95 : 0.88}
           metalness={0.12}
         />
       </mesh>

@@ -8,6 +8,7 @@ interface NetworkState {
   mySessionId: string | null;
   nickname: string;
   weather: WeatherType;
+  weatherUpdatedAt: number;
   bellRungCount: number;
   players: Map<string, RemotePlayer>;
 
@@ -15,7 +16,7 @@ interface NetworkState {
   setConnected: (val: boolean, sessionId?: string) => void;
   setConnectionError: (err: string | null) => void;
   setNickname: (name: string) => void;
-  setWeather: (weather: WeatherType) => void;
+  setWeather: (weather: WeatherType, updatedAt?: number) => void;
   incrementBellRung: () => void;
   upsertPlayer: (sessionId: string, player: RemotePlayer) => void;
   removePlayer: (sessionId: string) => void;
@@ -29,6 +30,7 @@ export const useNetworkStore = create<NetworkState>((set) => ({
   mySessionId: null,
   nickname: "",
   weather: "CLEAR",
+  weatherUpdatedAt: 0,
   bellRungCount: 0,
   players: new Map(),
 
@@ -37,7 +39,7 @@ export const useNetworkStore = create<NetworkState>((set) => ({
     set({ isConnected: val, isConnecting: false, mySessionId: sessionId || null, connectionError: null }),
   setConnectionError: (err) => set({ connectionError: err, isConnecting: false }),
   setNickname: (nickname) => set({ nickname }),
-  setWeather: (weather) => set({ weather }),
+  setWeather: (weather, weatherUpdatedAt = Date.now()) => set({ weather, weatherUpdatedAt }),
   incrementBellRung: () => set((state) => ({ bellRungCount: state.bellRungCount + 1 })),
   upsertPlayer: (sessionId, player) =>
     set((state) => {
@@ -57,6 +59,8 @@ export const useNetworkStore = create<NetworkState>((set) => ({
       isConnecting: false,
       connectionError: null,
       mySessionId: null,
+      weather: "CLEAR",
+      weatherUpdatedAt: 0,
       players: new Map(),
     }),
 }));

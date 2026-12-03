@@ -63,10 +63,10 @@ class ColyseusClientManager {
 
       const callbacks = Callbacks.get(this.room);
       callbacks.onChange(this.room.state, () => {
-        const state = this.room?.state as unknown as { weather?: string } | undefined;
+        const state = this.room?.state as unknown as { weather?: string; weatherUpdatedAt?: number } | undefined;
         const validWeather = ["CLEAR", "CLOUDY", "RAIN", "SNOW"];
         if (state?.weather && validWeather.includes(state.weather)) {
-          useNetworkStore.getState().setWeather(state.weather as "CLEAR" | "CLOUDY" | "RAIN" | "SNOW");
+          useNetworkStore.getState().setWeather(state.weather as "CLEAR" | "CLOUDY" | "RAIN" | "SNOW", state.weatherUpdatedAt);
         }
       });
 
@@ -118,7 +118,7 @@ class ColyseusClientManager {
         useBellStore.getState().clearOccupantBySession(sessionId);
       });
 
-      // DAY 9 & 10: 종 및 줄 관련 실시간 네트워크 이벤트 등록
+      // DAY 9~10: 종과 줄 관련 실시간 네트워크 이벤트를 등록한다.
       this.room.onMessage("rope_grab_result", (message: { success: boolean; ropeIndex?: number; reason?: string }) => {
         if (message.success && typeof message.ropeIndex === "number") {
           usePrayerStore.getState().stopPrayer();
@@ -153,7 +153,7 @@ class ColyseusClientManager {
         }
       });
 
-      // DAY 11 & 12: 협동 종 치기 타이밍 동기화
+      // DAY 11~12: 협동 종 치기 타이밍을 동기화한다.
       this.room.onMessage("coop_round_state", (payload: CoopRoundStatePayload) => {
         useBellStore.getState().syncCoopRoundState(payload);
       });
@@ -184,7 +184,7 @@ class ColyseusClientManager {
         useBellStore.getState().syncRemoteBellStrike(message.bellRungCount, isSelf);
       });
 
-      // DAY 13: 기도 상태 브로드캐스트
+      // DAY 13: 기도 상태를 브로드캐스트한다.
       this.room.onMessage(
         "player_prayer_changed",
         (message: { sessionId: string; state: string; prayerType: PrayerType | "" }) => {
@@ -266,7 +266,7 @@ class ColyseusClientManager {
   }
 
   /**
-   * DAY 9: Request to grab a rope slot
+   * 줄 자리 하나를 서버에 요청해 잡는다. (DAY 9)
    */
   public grabRope(ropeIndex?: number) {
     if (!this.room) {
@@ -279,13 +279,13 @@ class ColyseusClientManager {
       this.room.send("grab_rope", { ropeIndex });
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send grab_rope:", err);
-      // Fallback
+      // 대체 처리
       useBellStore.getState().setHoldingRope(true, ropeIndex ?? 0);
     }
   }
 
   /**
-   * DAY 9: Release currently held rope
+   * 현재 잡은 줄을 서버에 놓도록 요청한다. (DAY 9)
    */
   public releaseRope() {
     if (!this.room) {
@@ -302,7 +302,7 @@ class ColyseusClientManager {
   }
 
   /**
-   * DAY 10~12: Send bell swinging momentum input
+   * 종을 흔드는 반동 입력을 서버에 전송한다. (DAY 10~12)
    */
   public sendBellSwingInput(
     swingStep: number,
@@ -319,7 +319,7 @@ class ColyseusClientManager {
   }
 
   /**
-   * DAY 13: Start & Stop Prayer Actions
+   * 기도 동작을 시작하거나 종료한다. (DAY 13)
    */
   public startPrayer(prayerType: PrayerType) {
     if (useBellStore.getState().isHoldingRope || useCandleStore.getState().hasCandle) return;

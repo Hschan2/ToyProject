@@ -13,6 +13,8 @@ import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { useAudioStore } from "./store/useAudioStore";
 import { useBellStore } from "./store/useBellStore";
 import { colyseusManager } from "./network/colyseusClient";
+import { useNetworkStore } from "./store/useNetworkStore";
+import { soundManager } from "./audio/SoundManager";
 import "./App.css";
 
 export const App: React.FC = () => {
@@ -20,6 +22,10 @@ export const App: React.FC = () => {
   const ringBellAudio = useAudioStore((state) => state.ringBell);
   const isBellRingingStore = useBellStore((state) => state.isBellRinging);
   const isHoldingRope = useBellStore((state) => state.isHoldingRope);
+  const weather = useNetworkStore((state) => state.weather);
+  const weatherAudioEnabled = useAudioStore((state) => state.isWeatherAudioEnabled);
+
+  useEffect(() => soundManager.setWeatherAmbient(weatherAudioEnabled ? weather : "CLEAR"), [weather, weatherAudioEnabled]);
 
   // 앱 시작 시 기본 게스트 닉네임으로 자동 접속
   useEffect(() => {

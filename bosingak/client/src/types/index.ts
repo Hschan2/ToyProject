@@ -1,5 +1,5 @@
 /**
- * Core Types & Interfaces for Bosingak
+ * 보신각 프로젝트의 핵심 타입과 인터페이스
  */
 
 export type PrayerType =

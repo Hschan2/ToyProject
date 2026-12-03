@@ -13,9 +13,8 @@ interface CharacterModelProps {
 }
 
 /**
- * Korean Traditional Aesthetic 3D Character Model
- * Features Gat (갓), Hanbok Durumagi (두루마기), collar line, and rigged limbs
- * supporting procedural walking, breathing, and prayer animations.
+ * 갓과 두루마기, 옷깃을 갖춘 한국 전통 분위기의 3D 캐릭터 모델이다.
+ * 관절 구조를 사용해 걷기, 호흡, 기도 애니메이션을 표현한다.
  */
 export const CharacterModel: React.FC<CharacterModelProps> = ({
   state = "IDLE",
@@ -34,7 +33,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
   const idlePhaseRef = useRef(0);
   const ringPhaseRef = useRef(0);
 
-  // Procedural skeletal animation updates at 60fps without requiring parent re-renders
+  // 부모 컴포넌트를 다시 렌더링하지 않고 초당 60회 관절 애니메이션을 갱신한다.
   useFrame((_, delta) => {
     if (!bodyRef.current || !leftArmRef.current || !rightArmRef.current || !leftLegRef.current || !rightLegRef.current) {
       return;
@@ -46,7 +45,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       walkPhaseRef.current += dt * 10;
       const phase = walkPhaseRef.current;
 
-      // 1. Walking Cycle (Limbs swing in counter-phase)
+      // 1. 걷기 동작: 팔다리가 서로 반대 위상으로 움직인다.
       const legSwing = Math.sin(phase) * 0.65;
       const armSwing = Math.sin(phase) * 0.55;
 
@@ -63,7 +62,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.y = 0;
       rightArmRef.current.rotation.z = -0.08;
 
-      // Vertical bounce & torso tilt
+      // 위아래로 움직이며 상체를 기울인다.
       bodyRef.current.position.y = Math.abs(Math.sin(phase * 2)) * 0.06;
       bodyRef.current.rotation.x = 0.06;
       bodyRef.current.rotation.z = Math.sin(phase) * 0.03;
@@ -75,13 +74,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
     } else if (state === "PRAYING") {
       idlePhaseRef.current += dt * 1.5;
 
-      // 2. Prayer Pose (가슴 앞에서 손을 모으고 고개를 살짝 숙인 자세)
+      // 2. 기도 자세: 가슴 앞에서 손을 모으고 고개를 살짝 숙인다.
       leftLegRef.current.rotation.x = 0;
       leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
       rightLegRef.current.position.z = 0;
 
-      // Small pose variations make the selected prayer style visible to others.
+      // 기도 종류에 따른 작은 자세 차이를 다른 플레이어도 볼 수 있게 한다.
       const prayerPose = {
         BUDDHIST: { x: -1.05, y: 0.34 },
         PROTESTANT: { x: -0.82, y: 0.55 },
@@ -97,23 +96,23 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.y = -prayerPose.y;
       rightArmRef.current.rotation.z = 0.2;
 
-      // Torso & head calm breathing
+      // 상체와 머리가 차분하게 호흡하는 움직임
       const breath = Math.sin(idlePhaseRef.current * 1.5) * 0.015;
       bodyRef.current.position.y = breath;
       bodyRef.current.rotation.x = 0.04;
       bodyRef.current.rotation.z = 0;
 
       if (headRef.current) {
-        headRef.current.rotation.x = 0.25; // Gentle bow
+        headRef.current.rotation.x = 0.25; // 가볍게 고개를 숙인다.
         headRef.current.rotation.y = 0;
       }
     } else if (state === "HOLDING_ROPE" || state === "RINGING") {
-      // 3. Rope Holding / Bell Ringing Pose (DAY 10: 발을 받침에 거는 애니메이션 & 줄 잡기 포즈)
-      // Front foot stays planted, rear foot is braced back against the foothold base
+      // 3. 줄을 잡고 종을 치는 자세 (DAY 10: 발을 받침에 거는 동작)
+      // 앞발은 바닥에 두고 뒷발은 발 받침에 걸친다.
       leftLegRef.current.rotation.x = 0.12;
       leftLegRef.current.position.z = 0.05;
 
-      // Rear foot firmly anchored back on the foot support
+      // 뒷발을 발 받침에 단단히 고정한다.
       rightLegRef.current.rotation.x = -0.36;
       rightLegRef.current.position.z = -0.16;
 
@@ -124,7 +123,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       }
       const pull = state === "RINGING" ? Math.sin(ringPhaseRef.current) * 0.28 : 0;
 
-      // Both arms reach forward-upward to grip the suspended bell rope
+      // 두 팔을 앞으로 위쪽으로 뻗어 매달린 종 줄을 잡는다.
       leftArmRef.current.rotation.x = -1.38 + pull;
       leftArmRef.current.rotation.y = 0.32;
       leftArmRef.current.rotation.z = -0.08;
@@ -133,20 +132,20 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.y = -0.32;
       rightArmRef.current.rotation.z = 0.08;
 
-      // Lowered center of gravity (기마 자세) & torso leaning back against the rope tension
+      // 기마 자세로 무게중심을 낮추고 줄의 장력에 맞서 상체를 뒤로 젖힌다.
       bodyRef.current.position.y = -0.04;
       bodyRef.current.rotation.x = state === "RINGING" ? -0.18 : 0.08;
       bodyRef.current.rotation.z = 0;
 
       if (headRef.current) {
-        headRef.current.rotation.x = -0.22; // Looking upward toward the massive bell and striker
+        headRef.current.rotation.x = -0.22; // 큰 종과 당목 쪽을 올려다본다.
         headRef.current.rotation.y = 0;
       }
     } else {
       idlePhaseRef.current += dt * 1.5;
       const idlePhase = idlePhaseRef.current;
 
-      // 4. Default Idle State (Calm breathing)
+      // 4. 기본 대기 자세: 차분하게 호흡한다.
       leftLegRef.current.rotation.x = 0;
       leftLegRef.current.position.z = 0;
       rightLegRef.current.rotation.x = 0;
@@ -191,7 +190,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       {/* 2. 캐릭터 본체 구조 */}
       <group ref={bodyRef} position={[0, 0, 0]}>
         {/* ============================================================ */}
-        {/* HEAD & GAT (갓)                                              */}
+        {/* 머리와 갓 */}
         {/* ============================================================ */}
         <group ref={headRef} position={[0, 1.48, 0]}>
           {/* 양식화한 얼굴과 머리 */}
@@ -220,9 +219,9 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
             <meshBasicMaterial color="#ff9e9e" transparent opacity={0.65} />
           </mesh>
 
-          {/* --- Traditional Gat (갓) --- */}
+          {/* 전통 갓 */}
           <group position={[0, 0.2, 0]}>
-            {/* Gat Wide Brim (양태 - 얇은 원반) */}
+            {/* 갓의 넓은 양태 */}
             <mesh position={[0, 0, 0]} castShadow>
               <cylinderGeometry args={[0.45, 0.45, 0.02, 32]} />
               <meshStandardMaterial
@@ -233,7 +232,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
               />
             </mesh>
 
-            {/* Gat Crown (총모자) */}
+            {/* 갓의 총모자 */}
             <mesh position={[0, 0.14, 0]} castShadow>
               <cylinderGeometry args={[0.18, 0.22, 0.26, 24]} />
               <meshStandardMaterial
@@ -244,13 +243,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
               />
             </mesh>
 
-            {/* Gat Top Finial Rim (정자) */}
+            {/* 갓 꼭대기 정자 장식 */}
             <mesh position={[0, 0.27, 0]}>
               <sphereGeometry args={[0.03, 12, 12]} />
               <meshStandardMaterial color="#4a4d56" roughness={0.5} />
             </mesh>
 
-            {/* Gat Straps (갓끈 - 양 볼을 타고 내려오는 끈) */}
+            {/* 양 볼을 따라 내려오는 갓끈 */}
             <mesh position={[-0.17, -0.22, 0]}>
               <cylinderGeometry args={[0.008, 0.008, 0.44, 8]} />
               <meshBasicMaterial color="#18181c" />
@@ -263,9 +262,9 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         </group>
 
         {/* ============================================================ */}
-        {/* TORSO / HANBOK DURUMAGI (두루마기)                          */}
+        {/* 몸통과 한복 두루마기 */}
         {/* ============================================================ */}
-        {/* White Inner Collar (동정) */}
+        {/* 흰색 안깃 동정 */}
         <mesh position={[0, 1.34, 0.03]} rotation={[0.2, 0, 0]}>
           <boxGeometry args={[0.18, 0.07, 0.22]} />
           <meshStandardMaterial color={palette.trim} roughness={0.5} />
@@ -277,13 +276,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           <meshStandardMaterial color={palette.robe} roughness={0.65} />
         </mesh>
 
-        {/* Waist Sash / Belt (전대 & 옷고름) */}
+        {/* 허리 전대와 옷고름 */}
         <mesh position={[0, 0.94, 0]} castShadow>
           <cylinderGeometry args={[0.265, 0.265, 0.08, 16]} />
           <meshStandardMaterial color={palette.sash} roughness={0.5} />
         </mesh>
 
-        {/* Hanging Ribbon Tails (옷고름 매듭 자락) */}
+        {/* 옷고름 매듭 자락 */}
         <mesh position={[0.08, 0.78, 0.25]} rotation={[0.08, 0, -0.15]}>
           <boxGeometry args={[0.06, 0.26, 0.015]} />
           <meshStandardMaterial color={palette.sash} roughness={0.5} />
@@ -296,7 +295,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         </mesh>
 
         {/* ============================================================ */}
-        {/* ARMS (어깨 및 한복 소매)                                     */}
+        {/* 어깨와 한복 소매 */}
         {/* ============================================================ */}
         {/* 왼팔 */}
         <group ref={leftArmRef} position={[-0.3, 1.25, 0]}>
@@ -327,16 +326,16 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         </group>
 
         {/* ============================================================ */}
-        {/* LEGS (한복 바지 & 버선/신발)                                 */}
+        {/* 한복 바지와 버선, 신발 */}
         {/* ============================================================ */}
         {/* 왼쪽 다리 */}
         <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
-          {/* Trousers (바지) */}
+          {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
             <meshStandardMaterial color="#dedede" roughness={0.8} />
           </mesh>
-          {/* Traditional Shoes (버선 & 가죽신) */}
+          {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
             <boxGeometry args={[0.09, 0.08, 0.18]} />
             <meshStandardMaterial color="#22252a" roughness={0.7} />
@@ -345,12 +344,12 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
 
         {/* 오른쪽 다리 */}
         <group ref={rightLegRef} position={[0.14, 0.5, 0]}>
-          {/* Trousers (바지) */}
+          {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
             <meshStandardMaterial color="#dedede" roughness={0.8} />
           </mesh>
-          {/* Traditional Shoes (버선 & 가죽신) */}
+          {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
             <boxGeometry args={[0.09, 0.08, 0.18]} />
             <meshStandardMaterial color="#22252a" roughness={0.7} />

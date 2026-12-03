@@ -1,7 +1,7 @@
 import type { CameraViewMode, PrayerType } from "../types";
 
 /**
- * Server connection settings
+ * 서버 연결 설정
  */
 const isBrowser = typeof window !== "undefined";
 const defaultHost = isBrowser ? window.location.hostname : "localhost";
@@ -14,7 +14,7 @@ export const SERVER_ENDPOINT =
 export const ROOM_NAME = "my_room";
 
 /**
- * Camera preset views for different perspectives
+ * 시점별 카메라 프리셋
  */
 export const CAMERA_PRESETS: Record<
   CameraViewMode,
@@ -43,7 +43,7 @@ export const CAMERA_PRESETS: Record<
 };
 
 /**
- * Player Physical and Gameplay Constants
+ * 플레이어 물리 및 게임 상수
  */
 export const PLAYER_CONFIG = {
   spawnPosition: [0, 0, 18] as [number, number, number],
@@ -58,7 +58,7 @@ export const PLAYER_CONFIG = {
 } as const;
 
 /**
- * Architectural Dimensions (Korean Traditional Belfry Proportions in Meters)
+ * 한국 전통 누각 비율을 미터 단위로 나타낸 건축 치수
  */
 export const BELFRY_CONFIG = {
   // 2단 석조 기단
@@ -81,7 +81,7 @@ export const BELFRY_CONFIG = {
   bellRadiusTop: 0.85,
   bellRadiusBottom: 1.35,
   bellHeight: 3.2,
-  bellElevation: 3.5, // Height from ground to bell center
+  bellElevation: 3.5, // 지면에서 종 중심까지의 높이
 
   // 색상 팔레트(전통 단청 및 재료)
   colors: {
@@ -101,8 +101,8 @@ export const BELFRY_CONFIG = {
 } as const;
 
 /**
- * 5 Pulling Ropes Configuration (타종 줄 및 손잡이 좌표)
- * Max 5 players can simultaneously participate in bell ringing.
+ * 타종 줄 5개와 손잡이 좌표 설정
+ * 종 치기에는 최대 5명까지 동시에 참여할 수 있다.
  */
 export const MAX_ROPES = 5;
 

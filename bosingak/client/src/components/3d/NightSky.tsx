@@ -1,9 +1,11 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { Stars } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import type { WeatherType } from "../../types";
 
 /**
- * Procedural Moon Texture with subtle craters and Maria seas
+ * 은은한 분화구와 달의 바다를 절차적으로 그려 달 표면 질감을 만든다.
  */
 function createMoonTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -45,11 +47,14 @@ function createMoonTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Night Sky Component
- * Deep midnight sky dome, glowing full moon with halo, and shimmering stars.
+ * 깊은 밤하늘과 달무리, 반짝이는 별을 표현한다.
  */
-export const NightSky: React.FC = () => {
+export const NightSky: React.FC<{ weather?: WeatherType; hour?: number }> = ({ weather = "CLEAR", hour = 22 }) => {
   const moonTexture = useMemo(() => createMoonTexture(), []);
+  const daylight = Math.min(1, Math.max(0, (hour - 5) / 2), Math.max(0, (19 - hour) / 2));
+  const skyColor = new THREE.Color("#060913").lerp(new THREE.Color("#668bb7"), daylight);
+  const isDay = daylight > 0.8;
+  const isCloudy = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW";
 
   // 남동쪽 하늘 높이 위치한 달
   const moonPosition: [number, number, number] = [28, 38, -32];
@@ -60,13 +65,13 @@ export const NightSky: React.FC = () => {
       <mesh position={[0, 0, 0]}>
         <sphereGeometry args={[95, 32, 32]} />
         <meshBasicMaterial
-          color="#060913"
+          color={skyColor}
           side={THREE.BackSide}
         />
       </mesh>
 
       {/* 2. 깊은 밤하늘에 반짝이는 별 */}
-      <Stars
+      {!isDay && !isCloudy && <Stars
         radius={85}
         depth={40}
         count={2500}
@@ -74,10 +79,10 @@ export const NightSky: React.FC = () => {
         saturation={0.3}
         fade
         speed={1.2}
-      />
+      />}
 
-      {/* 3. Luminous Full Moon (보름달) */}
-      <group position={moonPosition}>
+      {/* 3. 빛나는 보름달 */}
+      {!isDay && <group position={moonPosition}>
         {/* 달 구체 본체 */}
         <mesh>
           <sphereGeometry args={[4.2, 32, 32]} />
@@ -108,7 +113,19 @@ export const NightSky: React.FC = () => {
             side={THREE.DoubleSide}
           />
         </mesh>
-      </group>
+      </group>}
+      {isCloudy && <CloudLayer />}
     </group>
   );
+};
+
+const CloudLayer: React.FC = () => {
+  const clouds = useRef<THREE.Group>(null);
+  useFrame(() => { if (clouds.current) clouds.current.position.x = Math.sin(performance.now() * 0.000025) * 2; });
+  return <group ref={clouds} position={[0, 25, -24]}>
+    {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[(i - 4) * 10, Math.sin(i * 2) * 2, (i % 3) * -4]}>
+      <sphereGeometry args={[5 + (i % 3), 12, 8]} />
+      <meshBasicMaterial color="#536174" transparent opacity={0.58} depthWrite={false} />
+    </mesh>)}
+  </group>;
 };

@@ -2,7 +2,7 @@ import { TIMING_CONFIG } from "../constants/index.ts";
 import type { TimingQuality } from "../types/index.ts";
 
 /**
- * Computes half-cycle duration (in ms) for a given swing step (0..3).
+ * 주어진 흔들기 단계(0~3)의 반 주기 시간을 밀리초 단위로 계산한다.
  */
 export function getHalfCycleDurationMs(swingStep: number): number {
   const clampedStep = Math.max(0, swingStep);
@@ -13,8 +13,7 @@ export function getHalfCycleDurationMs(swingStep: number): number {
 }
 
 /**
- * Computes deterministic ping-pong pendulum needle position (0.0 -> 1.0 -> 0.0)
- * from a synchronized cycle start timestamp and current timestamp.
+ * 동기화된 주기 시작 시각과 현재 시각으로 왕복하는 진자 바늘의 위치(0.0→1.0→0.0)를 계산한다.
  */
 export function computePendulumNeedlePosition(
   nowMs: number,
@@ -32,7 +31,7 @@ export function computePendulumNeedlePosition(
 }
 
 /**
- * Evaluates timing quality (PERFECT / GOOD / MISS) for a normalized needle position [0..1].
+ * 정규화된 바늘 위치(0~1)를 기준으로 타이밍을 PERFECT, GOOD, MISS로 판정한다.
  */
 export function judgeTimingPosition(needlePos: number): TimingQuality {
   if (!Number.isFinite(needlePos) || needlePos < 0 || needlePos > 1) {

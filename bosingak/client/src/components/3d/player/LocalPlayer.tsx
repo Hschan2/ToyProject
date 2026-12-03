@@ -27,7 +27,7 @@ export const LocalPlayer: React.FC = () => {
   // 프레임 간 유지되는 위치, 속도, 회전 벡터
   const pos = useRef(new THREE.Vector3(...PLAYER_CONFIG.spawnPosition));
   const vel = useRef(new THREE.Vector3(0, 0, 0));
-  const rotationY = useRef(Math.PI); // Facing north (towards bell pavilion)
+  const rotationY = useRef(Math.PI); // 북쪽의 종 누각을 바라본다.
   const playerActionState = useRef<PlayerActionState>("IDLE");
   const [actionState, setActionState] = useState<PlayerActionState>("IDLE");
 
@@ -50,7 +50,7 @@ export const LocalPlayer: React.FC = () => {
     );
   }, []);
 
-  // DAY 9: 처리 'E' interaction key to grab/release rope, and Escape to release
+  // DAY 9: E 키로 줄을 잡거나 놓고 Escape 키로 줄을 놓는다.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 입력 필드에 내용을 입력 중이면 무시
@@ -91,14 +91,14 @@ export const LocalPlayer: React.FC = () => {
 
     if (isHolding && ropeIdx >= 0 && ropeIdx < ROPE_CONFIGS.length) {
       // -------------------------------------------------------------
-      // DAY 9 & 10: Holding Rope State (Lock in place, face the bell)
+      // DAY 9~10: 줄을 잡으면 자리를 고정하고 종을 바라본다.
       // -------------------------------------------------------------
       const rope = ROPE_CONFIGS[ropeIdx];
       pos.current.x = THREE.MathUtils.lerp(pos.current.x, rope.x, dt * 10);
       pos.current.y = THREE.MathUtils.lerp(pos.current.y, rope.y, dt * 10);
       pos.current.z = THREE.MathUtils.lerp(pos.current.z, rope.z, dt * 10);
 
-      // Face the bell pavilion (North / -Z: rotationY = Math.PI)
+      // 종 누각이 있는 북쪽(-Z 방향)을 바라본다. 회전값은 Math.PI다.
       let diff = Math.PI - rotationY.current;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -113,7 +113,7 @@ export const LocalPlayer: React.FC = () => {
       bellStore.setNearbyRope(null);
     } else {
       // -------------------------------------------------------------
-      // Normal Free Movement & Nearby Rope Proximity Detection
+      // 일반 이동과 주변 줄의 거리 확인
       // -------------------------------------------------------------
       const keys = keysRef.current;
       let inputForward = 0;
@@ -185,7 +185,7 @@ export const LocalPlayer: React.FC = () => {
         idleProgress.current += dt * 1.5;
       }
 
-      // Check proximity to all 5 ropes (DAY 9: 줄 상호작용 영역 설정)
+      // 줄 5개와의 거리를 확인한다. (DAY 9: 줄 상호작용 영역 설정)
       let nearestIdx: number | null = null;
       let minDistance = ROPE_INTERACTION_RADIUS;
 
@@ -203,7 +203,7 @@ export const LocalPlayer: React.FC = () => {
       }
     }
 
-    // Update React state only on action state transitions so CharacterModel & Nameplate re-render
+    // 행동 상태가 바뀔 때만 React 상태를 갱신해 캐릭터 모델과 이름표를 다시 렌더링한다.
     if (playerActionState.current !== actionState) {
       setActionState(playerActionState.current);
     }

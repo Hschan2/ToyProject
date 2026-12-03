@@ -5,9 +5,9 @@ import { colyseusManager } from "../../network/colyseusClient";
 import { computePendulumNeedlePosition, judgeTimingPosition } from "../../utils/bellTiming";
 
 /**
- * DAY 10: 1인 종 치기 타이밍 바 미니게임 UI (Bell Timing Mini-game)
- * Features dynamic swinging momentum pendulum bar, sweet spot hit zones (PERFECT/GOOD/MISS),
- * 4-step momentum charging beads, and keyboard [SPACE] / button controls.
+ * DAY 10: 1인 종 치기 타이밍 바 미니게임 UI
+ * 반동에 맞춰 움직이는 타이밍 바와 PERFECT, GOOD, MISS 판정 구간을 표시한다.
+ * 반동 충전 단계를 구슬로 표시하며 스페이스바와 버튼 입력을 지원한다.
  */
 export const BellTimingGame: React.FC = () => {
   const isHoldingRope = useBellStore((state) => state.isHoldingRope);
@@ -127,7 +127,7 @@ export const BellTimingGame: React.FC = () => {
           </div>
         </div>
 
-        {/* 4-Step Momentum Charging Beads (반동 4단계) */}
+        {/* 반동 4단계 충전 구슬 */}
         <div className="momentum-steps-row">
           <span className="step-label">반동 게이지</span>
           <div className="beads-wrapper">

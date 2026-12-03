@@ -6,9 +6,9 @@ export interface CharacterPalette {
 
 export const DEFAULT_PALETTES: Record<string, CharacterPalette> = {
   local: {
-    robe: "#1e3a5f", // Deep Royal Indigo Hanbok
-    sash: "#cda043", // Golden Dancheong belt
-    trim: "#ffffff", // Pure white dongjeong collar
+    robe: "#1e3a5f", // 짙은 왕실 남색 한복
+    sash: "#cda043", // 금빛 단청 허리띠
+    trim: "#ffffff", // 순백색 동정 깃
   },
   emerald: {
     robe: "#164e43",

@@ -33,8 +33,8 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     input.data.moveY = 0;
     input.send();
 
-    await room.waitForNextMessage();  // the input reaches the server
-    await room.waitForNextTimestep(); // the step that consumes it runs
+    await room.waitForNextMessage();  // 입력이 서버에 도착할 때까지 기다린다.
+    await room.waitForNextTimestep(); // 입력을 처리하는 다음 단계를 기다린다.
 
     assert.ok(player.x > startX, "the buffered input advanced the player");
   });
@@ -75,7 +75,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     const player = room.state.players.get(client.sessionId);
     assert.ok(player, "Player exists");
 
-    // Send valid 3D coordinates
+    // 유효한 3D 좌표를 전송한다.
     client.send("update_position", {
       x: 12.5,
       y: 0,
@@ -92,7 +92,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     assert.strictEqual(player.rotationY, Math.PI / 4);
     assert.strictEqual(player.state, PLAYER_STATES.WALKING);
 
-    // Send extreme out-of-world coordinates (anti-exploit test)
+    // 월드 범위를 크게 벗어난 좌표를 전송해 악용 방지를 확인한다.
     client.send("update_position", {
       x: 999999,
       z: -999999,
@@ -216,20 +216,20 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     const room = await colyseus.createRoom<MyRoomState>("my_room", {});
     const clients = [];
 
-    // Connect 5 clients
+    // 클라이언트 5개를 연결한다.
     for (let i = 0; i < 5; i++) {
       const c = await colyseus.connectTo(room, { nickname: `타종참여자_${i + 1}` });
       clients.push(c);
     }
 
-    // All 5 clients grab a rope
+    // 클라이언트 5명이 모두 줄을 잡는다.
     for (let i = 0; i < 5; i++) {
       const waitGrab = room.waitForMessage("grab_rope");
       clients[i].send("grab_rope", { ropeIndex: i });
       await waitGrab;
     }
 
-    // Verify all 5 have distinct ropes, HOLDING_ROPE state, and face north towards the bell
+    // 모두 서로 다른 줄을 잡고 HOLDING_ROPE 상태로 종이 있는 북쪽을 바라보는지 확인한다.
     const assignedRopes = new Set<number>();
     for (const [_, player] of room.state.players) {
       assert.strictEqual(player.isHoldingRope, true);
@@ -239,7 +239,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     }
     assert.strictEqual(assignedRopes.size, 5, "All 5 rope slots are occupied");
 
-    // 6th client joins and attempts to grab a rope
+    // 여섯 번째 클라이언트가 입장해 줄을 잡으려 한다.
     const client6 = await colyseus.connectTo(room, { nickname: "대기자_6" });
     const waitRejectedGrab = room.waitForMessage("grab_rope");
     client6.send("grab_rope");
@@ -249,7 +249,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     assert.strictEqual(player6?.isHoldingRope, false, "6th player cannot grab rope when 5 are holding");
     assert.strictEqual(player6?.ropeIndex, -1);
 
-    // 1st client releases rope
+    // 첫 번째 클라이언트가 줄을 놓는다.
     const waitRelease = room.waitForMessage("release_rope");
     clients[0].send("release_rope");
     await waitRelease;
@@ -258,7 +258,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
     assert.strictEqual(player1?.isHoldingRope, false);
     assert.strictEqual(player1?.ropeIndex, -1);
 
-    // 6th client can now grab the freed rope
+    // 여섯 번째 클라이언트가 비어 있는 줄을 잡을 수 있는지 확인한다.
     const waitAcceptedGrab = room.waitForMessage("grab_rope");
     client6.send("grab_rope");
     await waitAcceptedGrab;
@@ -285,7 +285,7 @@ describe("Bosingak Colyseus Server Test Suite", () => {
 
     const initialBellCount = room.state.bellRungCount;
 
-    // Submit a position that matches the shared server pendulum phase.
+    // 서버와 동기화된 진자 위치에 맞는 값을 제출한다.
     for (let step = 1; step <= 4; step++) {
       let needlePos = computePendulumNeedlePosition(Date.now(), roundState.cycleStartTime, roundState.swingStep);
       while (needlePos < 0.46 || needlePos > 0.54) {

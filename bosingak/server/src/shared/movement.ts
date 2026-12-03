@@ -1,9 +1,8 @@
 import { ARENA_WIDTH, ARENA_HEIGHT, PLAYER_HALF, PLAYER_SPEED } from "./constants.js";
 
 /**
- * Structural types on purpose: the same step runs on a server Schema instance
- * and on the client reconciler's plain predicted copy, with no schema runtime
- * involved in the simulation.
+ * 서버 Schema 인스턴스와 클라이언트 보정기의 예측 복사본에서 같은 계산을 수행하도록
+ * 구조적 타입을 사용한다. 시뮬레이션에는 스키마 런타임이 개입하지 않는다.
  */
 export interface EntityState { x: number; y: number; vx: number; vy: number; }
 export interface MoveInputLike { moveX: number; moveY: number; }
@@ -12,12 +11,11 @@ const clamp = (value: number, min: number, max: number) =>
   (value < min ? min : value > max ? max : value);
 
 /**
- * The single movement step, run identically by the server (once per received
- * input) and by the client reconciler (predict, then replay on rollback).
+ * 서버는 입력을 받을 때마다, 클라이언트 보정기는 예측 후 롤백을 재생할 때마다
+ * 동일하게 실행하는 단일 이동 단계다.
  *
- * Pure function of (state, input, dt): no clocks, no randomness, no reads
- * outside its arguments. That is the whole contract — break it and the client's
- * prediction drifts from the server every time.
+ * (state, input, dt)만 사용하는 순수 함수다. 시계나 난수를 쓰지 않고 인자 밖의 값을 읽지 않는다.
+ * 이 규칙이 깨지면 클라이언트 예측이 서버 상태와 계속 어긋난다.
  */
 export function stepEntity(entity: EntityState, input: MoveInputLike, dt: number): void {
   let dirX = input.moveX;

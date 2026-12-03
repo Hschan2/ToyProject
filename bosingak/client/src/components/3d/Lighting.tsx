@@ -1,20 +1,23 @@
 import React from "react";
+import type { WeatherType } from "../../types";
 
 /**
- * Lighting & Shadow Configuration for Bosingak Night Atmosphere
- * Blends cool moonlight with warm traditional Korean pavilion lanterns.
+ * 보신각의 밤 분위기를 위한 조명과 그림자를 설정한다.
+ * 차가운 달빛과 전통 누각의 따뜻한 등불빛을 함께 표현한다.
  */
-export const Lighting: React.FC = () => {
+export const Lighting: React.FC<{ weather?: WeatherType; hour?: number }> = ({ weather = "CLEAR", hour = 22 }) => {
+  const daylight = Math.min(1, Math.max(0, (hour - 5) / 2), Math.max(0, (19 - hour) / 2));
+  const cloudFactor = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW" ? 0.55 : 1;
   return (
     <group name="SceneLighting">
-      {/* 1. Ambient Moonlight Base (Cool Midnight Slate) */}
-      <ambientLight color="#141a2e" intensity={0.9} />
+      {/* 1. 차가운 달빛을 기본으로 한 주변광 */}
+      <ambientLight color={daylight > 0.5 ? "#c8d9ee" : "#141a2e"} intensity={(0.9 + daylight * 0.35) * cloudFactor} />
 
-      {/* 2. Directional Moonlight (Cast Shadows from the Moon Position) */}
+      {/* 2. 달 위치에서 비추며 그림자를 만드는 방향광 */}
       <directionalLight
         position={[28, 38, -32]}
-        color="#a9c2e6"
-        intensity={1.25}
+        color={daylight > 0.5 ? "#ffe2ad" : "#a9c2e6"}
+        intensity={(1.25 + daylight * 0.3) * cloudFactor}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -27,7 +30,7 @@ export const Lighting: React.FC = () => {
         shadow-bias={-0.0003}
       />
 
-      {/* 3. Warm Interior Pavilion Light (Illuminating the Bell and Wooden Rafters) */}
+      {/* 3. 종과 누각 서까래를 비추는 따뜻한 실내 조명 */}
       <pointLight
         position={[0, 5.8, 0]}
         color="#ffaa44"
@@ -37,7 +40,7 @@ export const Lighting: React.FC = () => {
         castShadow
       />
 
-      {/* 4. Soft Overhead Spotlight on the Bell */}
+      {/* 4. 종 위에서 부드럽게 비추는 조명 */}
       <spotLight
         position={[0, 8.2, 0]}
         target-position={[0, 3.5, 0]}
@@ -49,7 +52,7 @@ export const Lighting: React.FC = () => {
         decay={2}
       />
 
-      {/* 5. Front Pavilion Accent Light (Enhancing '普信閣' Signboard visibility) */}
+      {/* 5. 정면 누각 현판을 돋보이게 하는 강조 조명 */}
       <pointLight
         position={[0, 6.2, 5.8]}
         color="#ffc766"

@@ -4,8 +4,7 @@ import { ROPE_CONFIGS, MAX_ROPES } from "../../constants";
 import { colyseusManager } from "../../network/colyseusClient";
 
 /**
- * DAY 9: 줄 상호작용 안내 표시 (Rope Interaction Prompt)
- * Displays contextual interact prompt when the player enters proximity of a bell rope.
+ * DAY 9: 플레이어가 종 줄 가까이 가면 상황에 맞는 상호작용 안내를 표시한다.
  */
 export const RopeInteractionPrompt: React.FC = () => {
   const nearbyRopeIndex = useBellStore((state) => state.nearbyRopeIndex);

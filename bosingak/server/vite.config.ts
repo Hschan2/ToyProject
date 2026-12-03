@@ -4,11 +4,10 @@ import { colyseus } from "colyseus/vite";
 export default defineConfig(({ mode }) => ({
   build: { outDir: "dist/client" },
   plugins: [
-    // The plugin declares a second build environment (dist/server), so every
-    // `vite build` builds both halves. `--mode client` drops it when you only
-    // want the static client — e.g. deploying it separately from the server.
-    // That mode also swaps which .env.* file Vite loads: .env.client, not
-    // .env.production. Only matters once you add a VITE_-prefixed var.
+    // 플러그인은 두 번째 빌드 환경(dist/server)도 등록하므로 `vite build`는 양쪽을 모두 빌드한다.
+    // 정적 클라이언트만 따로 배포할 때는 `--mode client`로 서버 빌드를 제외한다.
+    // 이 모드에서는 Vite가 읽는 환경 파일도 .env.production 대신 .env.client로 바뀐다.
+    // VITE_ 접두사가 붙은 변수를 추가한 경우에만 환경 파일 차이가 영향을 준다.
     ...(mode === "client" ? [] : [colyseus({ serverEntry: "/src/app.config.ts" })]),
   ],
 }));

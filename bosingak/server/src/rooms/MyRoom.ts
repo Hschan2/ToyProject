@@ -54,7 +54,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   state = new MyRoomState();
 
   /**
-   * Per-client input buffer for 2D/prediction fallback
+   * 2D 및 예측 대체 처리에 사용하는 클라이언트별 입력 버퍼
    */
   inputs = this.defineInput(MoveInput, {
     bufferMaxSize: 64,
@@ -63,7 +63,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
   private joinCount = 0;
 
-  // DAY 11 & 12: Cooperative Bell Ringing Round State
+    // DAY 11~12: 협동 종 치기 라운드 상태
   private roundActive = false;
   private cycleStartTime = 0;
   private isBellStriking = false;
@@ -88,7 +88,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       this.state.weather = weather;
       this.state.weatherUpdatedAt = Date.now();
     } catch (error) {
-      // Keep the last known value; newly created rooms start with CLEAR.
+      // 마지막으로 확인한 값을 유지한다. 새 방은 CLEAR 상태에서 시작한다.
       console.warn("[MyRoom] Weather refresh failed; keeping last known weather:", error);
     }
   }
@@ -441,7 +441,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.x = ropeCfg.x;
       player.y = ropeCfg.y;
       player.z = ropeCfg.z;
-      player.rotationY = Math.PI; // Face north (-Z) towards the bell
+      player.rotationY = Math.PI; // 북쪽(-Z 방향)의 종을 바라본다.
 
       client.send("rope_grab_result", {
         success: true,
@@ -504,7 +504,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
     });
 
-    // DAY 10, 11 & 12: Cooperative Bell Striking Timing Momentum Input
+    // DAY 10~12: 협동 종 치기의 타이밍 및 반동 입력
     this.onMessage(
       "bell_swing_input",
       (client, message?: BellSwingInputMessage) => {
@@ -541,8 +541,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
           quality = evaluated.quality;
           needlePos = evaluated.needlePos;
         } else {
-          // Timing is judged by the server. A caller must provide a position
-          // that can be checked against the server's synchronized pendulum.
+          // 타이밍은 서버가 판정한다. 요청에는 서버와 동기화된 진자 위치로 검증할 수 있는 값이 포함되어야 한다.
           quality = "MISS";
         }
 
@@ -595,12 +594,12 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     const spawnZ = 12 + Math.cos(angle) * 4;
 
     const player = new Player({
-      x: ARENA_WIDTH / 2 + Math.cos(angle) * 80, // for 2D compatibility tests
+      x: ARENA_WIDTH / 2 + Math.cos(angle) * 80, // 2D 호환 테스트를 위한 위치
       y: 0,
       z: spawnZ,
       vx: 0,
       vy: 0,
-      rotationY: Math.PI, // Facing the belfry (north)
+      rotationY: Math.PI, // 북쪽 누각을 바라보는 방향
       nickname,
       state: PLAYER_STATES.IDLE,
       prayerType: "",
@@ -657,7 +656,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   }
 
   /**
-   * Fixed physics step for input-predicted entities
+   * 입력 예측 대상에 적용하는 고정 물리 단계
    */
   private step(ctx: StepContext) {
     for (const [sessionId, player] of this.state.players) {

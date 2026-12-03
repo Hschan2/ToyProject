@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -15,14 +15,15 @@ import { PlazaObjects } from "./PlazaObjects";
 import { LocalPlayer } from "./player/LocalPlayer";
 import { RemotePlayers } from "./player/RemotePlayers";
 import { localPlayerState } from "./player/localPlayerState";
+import { useNetworkStore } from "../../store/useNetworkStore";
+import { WeatherEffects } from "./WeatherEffects";
 
 interface BosingakCanvasProps {
   isRinging?: boolean;
 }
 
 /**
- * Camera Controller that smoothly animates camera position & target on preset change
- * and tracks the local player when in PLAYER view mode.
+ * 카메라 프리셋 변경 시 위치와 시선을 부드럽게 이동하고 플레이어 시점에서는 로컬 플레이어를 따라간다.
  */
 const CameraController: React.FC = () => {
   const cameraMode = useUIStore((state) => state.cameraMode);
@@ -68,7 +69,7 @@ const CameraController: React.FC = () => {
       ref={controlsRef}
       enableDamping
       dampingFactor={0.06}
-      maxPolarAngle={Math.PI / 2 - 0.05} // Prevent camera going below ground
+      maxPolarAngle={Math.PI / 2 - 0.05} // 카메라가 지면 아래로 내려가지 않게 제한
       minDistance={2.5}
       maxDistance={65}
     />
@@ -76,9 +77,21 @@ const CameraController: React.FC = () => {
 };
 
 /**
- * Main 3D Canvas Scene for Bosingak
+ * 보신각 3D 장면을 렌더링하는 메인 캔버스
  */
 export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = false }) => {
+  const weather = useNetworkStore((state) => state.weather);
+  const getSeoulHour = () => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const hourPart = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+    const minutePart = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+    return hourPart + minutePart / 60;
+  };
+  const [hour, setHour] = useState(getSeoulHour);
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(getSeoulHour()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   return (
     <Canvas
       shadows
@@ -91,9 +104,10 @@ export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = fals
       style={{ width: "100%", height: "100%", position: "absolute", top: 0, left: 0 }}
     >
       <CameraController />
-      <NightSky />
-      <Lighting />
-      <Ground />
+      <NightSky weather={weather} hour={hour} />
+      <Lighting weather={weather} hour={hour} />
+      <Ground weather={weather} />
+      <WeatherEffects weather={weather} />
       <Belfry />
       <Bell isRinging={isRinging} />
       <BellStrikerAndRopes isRinging={isRinging} />

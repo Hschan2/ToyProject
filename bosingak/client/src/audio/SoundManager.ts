@@ -1,7 +1,6 @@
 /**
- * Audio Synthesis Engine using the Web Audio API
- * Generates natural ambient night wind and the resonant strike of the Korean Bosingak bell.
- * 처리s browser autoplay policies, muting, and volume scaling.
+ * Web Audio API로 소리를 합성한다.
+ * 밤바람 환경음과 보신각 종소리를 생성하고 자동 재생 제한, 음소거, 음량을 처리한다.
  */
 
 class SoundManager {
@@ -10,11 +9,14 @@ class SoundManager {
   private windGain: GainNode | null = null;
   private windSource: AudioBufferSourceNode | null = null;
   private isWindPlaying = false;
+  private weatherSource: AudioBufferSourceNode | null = null;
+  private weatherGain: GainNode | null = null;
+  private weatherType: string | null = null;
   private isMuted = false;
   private masterVolume = 0.7;
 
   /**
-   * Initializes AudioContext safely on user interaction
+   * 사용자 입력 이후 안전하게 AudioContext를 초기화한다.
    */
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -42,7 +44,7 @@ class SoundManager {
   }
 
   /**
-   * Sets master volume (0.0 to 1.0)
+   * 전체 음량을 0.0~1.0 범위로 설정한다.
    */
   public setVolume(volume: number) {
     this.masterVolume = Math.max(0, Math.min(1, volume));
@@ -52,7 +54,7 @@ class SoundManager {
   }
 
   /**
-   * Toggles mute state
+   * 음소거 상태를 전환한다.
    */
   public setMuted(muted: boolean) {
     this.isMuted = muted;
@@ -63,7 +65,7 @@ class SoundManager {
   }
 
   /**
-   * Starts procedural ambient night wind
+   * 절차적으로 생성한 밤바람 환경음을 재생한다.
    */
   public startWind() {
     const ctx = this.ensureContext();
@@ -125,7 +127,7 @@ class SoundManager {
   }
 
   /**
-   * Stops ambient night wind
+   * 밤바람 환경음 재생을 중지한다.
    */
   public stopWind() {
     if (!this.isWindPlaying || !this.windSource) return;
@@ -145,8 +147,40 @@ class SoundManager {
     }
   }
 
+  /** 공유 날씨가 바뀌면 절차적으로 생성한 강수 환경음을 교체한다. */
+  public setWeatherAmbient(weather: "CLEAR" | "CLOUDY" | "RAIN" | "SNOW") {
+    if (this.weatherType === weather) return;
+    this.weatherSource?.stop();
+    this.weatherSource?.disconnect();
+    this.weatherGain?.disconnect();
+    this.weatherSource = null;
+    this.weatherGain = null;
+    this.weatherType = weather;
+    if (weather !== "RAIN" && weather !== "SNOW") return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const length = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = weather === "RAIN" ? "lowpass" : "highpass";
+    filter.frequency.value = weather === "RAIN" ? 1400 : 3600;
+    const gain = ctx.createGain();
+    gain.gain.value = weather === "RAIN" ? 0.075 : 0.018;
+    source.connect(filter);
+    filter.connect(gain);
+    if (this.masterGain) gain.connect(this.masterGain);
+    source.start();
+    this.weatherSource = source;
+    this.weatherGain = gain;
+  }
+
   /**
-   * Rings the traditional Bosingak bronze bell with authentic acoustic beat (맥놀이)
+   * 맥놀이가 들리는 전통 보신각 범종 소리를 재생한다.
    */
   public ringBell() {
     const ctx = this.ensureContext();
@@ -158,7 +192,7 @@ class SoundManager {
     // 기본 주파수 64Hz와 65.5Hz(맥놀이 간격 1.5Hz), 배음
     const partials = [
       { freq: 64.0, gain: 0.6, decay: 9.0 },
-      { freq: 65.5, gain: 0.55, decay: 8.5 }, // Beating partner creates 'woong-woong' pulse
+      { freq: 65.5, gain: 0.55, decay: 8.5 }, // 인접한 배음이 어우러져 웅웅거리는 맥놀이를 만든다.
       { freq: 148.0, gain: 0.4, decay: 6.5 },
       { freq: 228.0, gain: 0.35, decay: 5.0 },
       { freq: 382.0, gain: 0.25, decay: 4.0 },
@@ -209,7 +243,7 @@ class SoundManager {
   }
 
   /**
-   * Plays subtle wooden rope-swing / timing judgment sound feedback (DAY 11)
+   * 줄 흔들기와 타이밍 판정에 맞는 짧은 효과음을 재생한다. (DAY 11)
    */
   public playSwingFeedback(quality: "PERFECT" | "GOOD" | "MISS") {
     const ctx = this.ensureContext();
@@ -221,8 +255,8 @@ class SoundManager {
 
     if (quality === "PERFECT") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(523.25, now); // C5
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+      osc.frequency.setValueAtTime(523.25, now); // 도(C5)
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // 솔(G5)
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
     } else if (quality === "GOOD") {
@@ -248,7 +282,7 @@ class SoundManager {
   }
 
   /**
-   * Plays a gentle calming wooden chime when entering prayer (DAY 13)
+   * 기도를 시작할 때 차분한 목탁 소리를 재생한다. (DAY 13)
    */
   public playPrayerChime() {
     const ctx = this.ensureContext();
@@ -259,7 +293,7 @@ class SoundManager {
     const gain = ctx.createGain();
 
     osc.type = "sine";
-    osc.frequency.setValueAtTime(392.0, now); // G4
+    osc.frequency.setValueAtTime(392.0, now); // 솔(G4)
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
@@ -272,7 +306,7 @@ class SoundManager {
     osc.stop(now + 1.25);
   }
 
-  /** Plays a short warm chime when a candle is picked up. */
+  /** 촛불을 들 때 짧고 따뜻한 종소리를 재생한다. */
   public playCandlePickup() {
     const ctx = this.ensureContext();
     if (!ctx) return;

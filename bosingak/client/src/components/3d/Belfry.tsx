@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { BELFRY_CONFIG } from "../../constants";
 
 /**
- * Procedural Signboard Canvas Texture for '普信閣' (Bosingak)
+ * '普信閣' 현판의 캔버스 질감을 절차적으로 생성한다.
  */
 function createSignboardTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -26,7 +26,7 @@ function createSignboardTexture(): THREE.CanvasTexture | null {
   ctx.lineWidth = 3;
   ctx.strokeRect(20, 20, 472, 120);
 
-  // Hanja calligraphy: 普 信 閣
+  // 한자 현판 글씨: 普 信 閣
   ctx.fillStyle = "#f5c542";
   ctx.shadowColor = "#f5c542";
   ctx.shadowBlur = 8;
@@ -40,16 +40,14 @@ function createSignboardTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Belfry (보신각) Traditional Wooden Pavilion Structure
- * Renders the 2-tier stone pedestal, 12 pillars, railings, bracket sets (공포),
- * eaves, hips, hip-and-gable roof (팔작지붕), and the authentic signboard.
+ * 2단 석축, 기둥 12개, 난간, 공포, 처마, 추녀, 팔작지붕과 현판을 갖춘 보신각 누각을 렌더링한다.
  */
 export const Belfry: React.FC = () => {
   const { colors } = BELFRY_CONFIG;
 
   const signboardTex = useMemo(() => createSignboardTexture(), []);
 
-  // 12 Pillar layout coordinates: 4 on X, 3 on Z
+  // 기둥 12개 배치 좌표: X축 방향 4개, Z축 방향 3개
   const pillars = useMemo(() => {
     const coords: [number, number, number][] = [];
     const xOffsets = [-7.8, -2.6, 2.6, 7.8];
@@ -66,7 +64,7 @@ export const Belfry: React.FC = () => {
   return (
     <group name="BosingakPavilion" position={[0, 0, 0]}>
       {/* ============================================================ */}
-      {/* 1. TWO-TIER STONE PLATFORM (2단 기단) & FRONT STAIRS         */}
+      {/* 1. 2단 석조 기단과 정면 계단 */}
       {/* ============================================================ */}
       {/* 아래 기단 */}
       <mesh position={[0, 0.4, 0]} receiveShadow castShadow>
@@ -80,7 +78,7 @@ export const Belfry: React.FC = () => {
         <meshStandardMaterial color={colors.stoneBase} roughness={0.8} metalness={0.15} />
       </mesh>
 
-      {/* Front Entrance Stone Stairs (Facing South / +Z) */}
+      {/* 남쪽(+Z 방향)을 향한 정면 돌계단 */}
       {[0, 1, 2, 3, 4].map((step) => (
         <mesh
           key={`stair-${step}`}
@@ -100,7 +98,7 @@ export const Belfry: React.FC = () => {
       </mesh>
 
       {/* ============================================================ */}
-      {/* 2. TWELVE TRADITIONAL PILLARS (12주 붉은 옻칠 원목 기둥)      */}
+      {/* 2. 전통 붉은 옻칠 원목 기둥 12개 */}
       {/* ============================================================ */}
       {pillars.map(([px, py, pz], idx) => (
         <group key={`pillar-group-${idx}`} position={[px, py, pz]}>
@@ -110,13 +108,13 @@ export const Belfry: React.FC = () => {
             <meshStandardMaterial color="#686b73" roughness={0.9} />
           </mesh>
 
-          {/* Red Lacquer Wooden Column (배흘림 기둥) */}
+          {/* 붉은 옻칠을 한 배흘림 기둥 */}
           <mesh position={[0, 2.65, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.26, 0.3, 4.8, 20]} />
             <meshStandardMaterial color={colors.pillarRed} roughness={0.5} metalness={0.1} />
           </mesh>
 
-          {/* Dancheong Capital Bracket (기둥 머리 주두 & 공포) */}
+          {/* 단청을 올린 기둥머리 주두와 공포 */}
           <mesh position={[0, 5.15, 0]} castShadow>
             <boxGeometry args={[0.85, 0.4, 0.85]} />
             <meshStandardMaterial color={colors.dancheongTeal} roughness={0.6} />
@@ -125,9 +123,9 @@ export const Belfry: React.FC = () => {
       ))}
 
       {/* ============================================================ */}
-      {/* 3. TRANSVERSE BEAMS & BRACKETS (창방, 평방, 도리)             */}
+      {/* 3. 창방, 평방, 도리와 공포 */}
       {/* ============================================================ */}
-      {/* Front & Back Main Beams (X-axis) */}
+      {/* 앞뒤를 잇는 주보(X축) */}
       {[-4.8, 0, 4.8].map((zPos, idx) => (
         <mesh key={`beam-x-${idx}`} position={[0, 7.15, zPos]} castShadow>
           <boxGeometry args={[16.8, 0.45, 0.45]} />
@@ -135,7 +133,7 @@ export const Belfry: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Side Main Beams (Z-axis) */}
+      {/* 양옆을 잇는 주보(Z축) */}
       {[-7.8, -2.6, 2.6, 7.8].map((xPos, idx) => (
         <mesh key={`beam-z-${idx}`} position={[xPos, 7.15, 0]} castShadow>
           <boxGeometry args={[0.45, 0.45, 10.5]} />
@@ -143,16 +141,16 @@ export const Belfry: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Traditional Dancheong Floral / Geometric Band */}
+      {/* 전통 단청의 꽃무늬·기하무늬 띠 */}
       <mesh position={[0, 7.45, 0]}>
         <boxGeometry args={[17.2, 0.25, 10.9]} />
         <meshStandardMaterial color={colors.dancheongGold} roughness={0.5} metalness={0.2} />
       </mesh>
 
       {/* ============================================================ */}
-      {/* 4. BALUSTRADE / RAILING (계자난간)                            */}
+      {/* 4. 계자난간 */}
       {/* ============================================================ */}
-      {/* South (Front) Left & Right Railings (Leaving center entrance open) */}
+      {/* 남쪽 정면 좌우 난간. 가운데 입구는 비워 둔다. */}
       <mesh position={[-6.8, 2.6, 7.3]} castShadow>
         <boxGeometry args={[6.2, 0.9, 0.12]} />
         <meshStandardMaterial color={colors.pillarRed} roughness={0.7} />
@@ -162,13 +160,13 @@ export const Belfry: React.FC = () => {
         <meshStandardMaterial color={colors.pillarRed} roughness={0.7} />
       </mesh>
 
-      {/* North (Back) Full Railing */}
+      {/* 북쪽 뒤편 전체 난간 */}
       <mesh position={[0, 2.6, -7.3]} castShadow>
         <boxGeometry args={[20.2, 0.9, 0.12]} />
         <meshStandardMaterial color={colors.pillarRed} roughness={0.7} />
       </mesh>
 
-      {/* West & East Side Railings */}
+      {/* 서쪽과 동쪽 난간 */}
       <mesh position={[-10.1, 2.6, 0]} castShadow>
         <boxGeometry args={[0.12, 0.9, 14.6]} />
         <meshStandardMaterial color={colors.pillarRed} roughness={0.7} />
@@ -179,27 +177,27 @@ export const Belfry: React.FC = () => {
       </mesh>
 
       {/* ============================================================ */}
-      {/* 5. KOREAN TRADITIONAL HIP-AND-GABLE ROOF (팔작지붕 & 처마곡선)  */}
+      {/* 5. 한국 전통 팔작지붕과 처마 곡선 */}
       {/* ============================================================ */}
-      {/* Lower Eaves Layer (처마) */}
+      {/* 아래쪽 처마 층 */}
       <mesh position={[0, 7.8, 0]} castShadow receiveShadow>
         <boxGeometry args={[20.8, 0.45, 14.4]} />
         <meshStandardMaterial color={colors.roofTiles} roughness={0.8} />
       </mesh>
 
-      {/* Main Roof Slope Tier 1 (Hip Gable Base) */}
+      {/* 지붕 경사 1단 */}
       <mesh position={[0, 8.4, 0]} castShadow receiveShadow>
         <boxGeometry args={[18.4, 0.8, 12.2]} />
         <meshStandardMaterial color={colors.roofTiles} roughness={0.75} />
       </mesh>
 
-      {/* Main Roof Slope Tier 2 */}
+      {/* 지붕 경사 2단 */}
       <mesh position={[0, 9.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[15.6, 0.9, 9.8]} />
         <meshStandardMaterial color={colors.roofTiles} roughness={0.75} />
       </mesh>
 
-      {/* Gable Triangular Walls (합각) East & West */}
+      {/* 동쪽과 서쪽의 합각 벽 */}
       <mesh position={[-6.8, 9.2, 0]} castShadow>
         <boxGeometry args={[0.2, 0.9, 8.2]} />
         <meshStandardMaterial color="#8b2522" roughness={0.6} />
@@ -209,13 +207,13 @@ export const Belfry: React.FC = () => {
         <meshStandardMaterial color="#8b2522" roughness={0.6} />
       </mesh>
 
-      {/* Main Ridge (용마루 - 최상단 능선) */}
+      {/* 용마루: 지붕 맨 위 능선 */}
       <mesh position={[0, 9.75, 0]} castShadow>
         <boxGeometry args={[13.2, 0.35, 0.6]} />
         <meshStandardMaterial color="#191b1f" roughness={0.8} />
       </mesh>
 
-      {/* Ridge Ornaments (취두/용두 - 용마루 양 끝 장식) */}
+      {/* 취두와 용두: 용마루 양 끝 장식 */}
       <mesh position={[-6.6, 10.0, 0]} castShadow>
         <boxGeometry args={[0.5, 0.7, 0.7]} />
         <meshStandardMaterial color="#2d3036" roughness={0.7} />
@@ -226,7 +224,7 @@ export const Belfry: React.FC = () => {
       </mesh>
 
       {/* ============================================================ */}
-      {/* 6. AUTHENTIC SIGNBOARD: '普信閣' (보신각 현판)                 */}
+      {/* 6. '普信閣' 보신각 현판 */}
       {/* ============================================================ */}
       {signboardTex && (
         <group position={[0, 6.75, 5.15]} rotation={[-0.1, 0, 0]}>

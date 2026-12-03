@@ -8,9 +8,7 @@ interface BellProps {
 }
 
 /**
- * Korean Traditional Bronze Bell (보신각 대범종)
- * Features Yongnyu (Dragon loop), Eumtong (Acoustic pipe),
- * Sangdae, Dangjwa (Striking lotus spot), and Hadae bands.
+ * 용뉴, 음통, 상대, 당좌, 하대 장식을 갖춘 보신각 대범종을 표현한다.
  */
 export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
   const bellGroupRef = useRef<THREE.Group>(null);
@@ -53,7 +51,7 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
   return (
     <group position={[0, BELFRY_CONFIG.bellElevation + 1.2, 0]}>
       {/* ============================================================ */}
-      {/* 1. UPPER HEAVY SUPPORT BEAM & CHAINS (종 지지 대들보 및 쇠사슬) */}
+      {/* 1. 종을 지지하는 위쪽 대들보와 쇠사슬 */}
       {/* ============================================================ */}
       {/* 무거운 가로 대들보 */}
       <mesh position={[0, 1.8, 0]} castShadow>
@@ -72,40 +70,40 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
       </mesh>
 
       {/* ============================================================ */}
-      {/* 2. OSCILLATING BELL BODY (한국 전통 범종 본체)                */}
+      {/* 2. 흔들리는 한국 전통 범종 본체 */}
       {/* ============================================================ */}
       <group ref={bellGroupRef} position={[0, 0.8, 0]}>
-        {/* Yongnyu (Dragon Hanging Loop / 용뉴) */}
+        {/* 용뉴: 종을 매다는 용 모양 고리 */}
         <mesh position={[0, 0.25, 0]} castShadow>
           <torusGeometry args={[0.35, 0.12, 16, 24]} />
           <meshStandardMaterial {...bronzeGoldMat} />
         </mesh>
 
-        {/* Eumtong (Acoustic Tube / 음통 - 한국 범종 고유 특징) */}
+        {/* 음통: 한국 범종 고유의 소리 울림 통로 */}
         <mesh position={[0.22, 0.15, 0]} castShadow>
           <cylinderGeometry args={[0.09, 0.09, 0.45, 16]} />
           <meshStandardMaterial {...bronzeGoldMat} />
         </mesh>
 
-        {/* Cheonpan (Top Plate / 천판) */}
+        {/* 천판: 종 윗면 */}
         <mesh position={[0, -0.05, 0]} castShadow>
           <cylinderGeometry args={[0.82, 0.92, 0.25, 32]} />
           <meshStandardMaterial {...bronzeMat} />
         </mesh>
 
-        {/* Sangdae (Upper Decorative Band / 상대) */}
+        {/* 상대: 위쪽 장식 띠 */}
         <mesh position={[0, -0.22, 0]} castShadow>
           <cylinderGeometry args={[0.93, 0.96, 0.2, 32]} />
           <meshStandardMaterial {...bronzeGoldMat} />
         </mesh>
 
-        {/* Upper Bell Body (종신 상부) */}
+        {/* 종신 위쪽 부분 */}
         <mesh position={[0, -0.75, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.96, 1.15, 0.9, 32]} />
           <meshStandardMaterial {...bronzeMat} />
         </mesh>
 
-        {/* 4 Yugwak Lotus Rectangles (유곽 - 4방향) */}
+        {/* 네 방향의 유곽 장식 */}
         {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((angle, idx) => (
           <group key={`yugwak-${idx}`} rotation={[0, angle, 0]} position={[0, -0.75, 0]}>
             <mesh position={[0, 0, 1.08]} castShadow>
@@ -115,13 +113,13 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
           </group>
         ))}
 
-        {/* Middle Bell Body (종신 중부) */}
+        {/* 종신 가운데 부분 */}
         <mesh position={[0, -1.5, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[1.15, 1.34, 0.8, 32]} />
           <meshStandardMaterial {...bronzeMat} />
         </mesh>
 
-        {/* Dangjwa: Striking Lotus Points on Front & Back (당좌 타격점) */}
+        {/* 앞뒤 타격 지점인 당좌 */}
         <mesh position={[0, -1.5, 1.28]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.26, 0.26, 0.08, 24]} />
           <meshStandardMaterial {...bronzeGoldMat} />
@@ -131,13 +129,13 @@ export const Bell: React.FC<BellProps> = ({ isRinging = false }) => {
           <meshStandardMaterial {...bronzeGoldMat} />
         </mesh>
 
-        {/* Lower Bell Rim Body (종신 하부 플레어) */}
+        {/* 아래쪽으로 넓어지는 종신 테두리 */}
         <mesh position={[0, -2.15, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[1.34, 1.48, 0.65, 32]} />
           <meshStandardMaterial {...bronzeMat} />
         </mesh>
 
-        {/* Hadae (Bottom Lotus Border Band / 하대) */}
+        {/* 하대: 아래쪽 연꽃무늬 장식 띠 */}
         <mesh position={[0, -2.55, 0]} castShadow>
           <cylinderGeometry args={[1.49, 1.45, 0.25, 32]} />
           <meshStandardMaterial {...bronzeGoldMat} />

@@ -13,7 +13,7 @@ test("Client Security: validateNickname enforces length and empty constraints", 
   assert.strictEqual(emptyCheck.valid, false);
 
   const longCheck = validateNickname("이것은열두글자가넘는매우긴닉네임입니다");
-  // Sanitized to 12 chars
+  // 정리된 문자열은 12자로 제한된다.
   assert.strictEqual(longCheck.valid, true);
 
   const validCheck = validateNickname("새해소망");

@@ -9,14 +9,14 @@ import {
 } from "colyseus";
 
 /**
- * Import your Room files
+ * Room 파일을 불러온다.
  */
 import { MyRoom } from "./rooms/MyRoom.js";
 
 const server = defineServer({
 
   /**
-   * Define your room handlers:
+   * Room 처리기를 등록한다.
    */
   rooms: {
     my_room: defineRoom(MyRoom).enableRealtimeListing(),
@@ -24,9 +24,9 @@ const server = defineServer({
   },
 
   /**
-   * Experimental: Define API routes. Built-in integration with the "playground" and SDK.
+   * 실험 기능: API 경로를 등록한다. Playground 및 SDK와 기본 연동된다.
    *
-   * Usage from SDK:
+   * SDK 사용 예시:
    *   client.http.get("/api/hello").then((response) => {})
    *
    */
@@ -37,8 +37,8 @@ const server = defineServer({
   }),
 
   /**
-   * Bind your custom express routes here:
-   * Read more: https://expressjs.com/en/starter/basic-routing.html
+   * 사용자 정의 Express 경로를 여기에 연결한다.
+   * 자세한 내용: https://expressjs.com/en/starter/basic-routing.html
    */
   express: (app) => {
 
@@ -47,8 +47,8 @@ const server = defineServer({
     });
 
     /**
-     * Use @colyseus/monitor
-     * If you expose it in production, make sure to protect it with a password:
+     * @colyseus/monitor를 사용한다.
+     * 운영 환경에 공개할 때는 비밀번호로 보호해야 한다.
      * https://docs.colyseus.io/tools/monitoring#password-protection
      */
     if (process.env.NODE_ENV !== "production") {
@@ -56,8 +56,8 @@ const server = defineServer({
     }
 
     /**
-     * Use @colyseus/playground
-     * (It is not recommended to expose this route in a production environment)
+     * @colyseus/playground를 사용한다.
+     * 운영 환경에서는 이 경로를 공개하지 않는 것이 좋다.
      */
     if (process.env.NODE_ENV !== "production") {
       app.use("/playground", playground());
@@ -67,5 +67,5 @@ const server = defineServer({
 
 export default server;
 
-/** Named export read by the `colyseus/vite` plugin's `serverEntry`. */
+/** `colyseus/vite` 플러그인의 `serverEntry`가 읽는 이름 있는 내보내기다. */
 export { server };

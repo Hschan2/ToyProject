@@ -1,15 +1,15 @@
 /**
- * Security & Input Sanitization Utilities
- * Prevents XSS, memory corruption, and out-of-bounds positioning.
+ * 보안 및 입력값 정리 유틸리티
+ * XSS, 메모리 손상, 월드 범위를 벗어난 위치 입력을 방지한다.
  */
 
 /**
- * Sanitizes and validates a player's nickname.
- * - Strips all script tags along with their inner code
- * - Strips all other HTML/XML tags completely
- * - Removes unsafe characters to prevent XSS
- * - Enforces length between 1 and 12 characters
- * - Fallbacks to a safe default if invalid or empty
+ * 플레이어 닉네임을 정리하고 유효성을 검사한다.
+ * - script 태그와 내부 코드를 제거한다.
+ * - 그 밖의 HTML/XML 태그도 모두 제거한다.
+ * - XSS 방지를 위해 위험한 문자를 제거한다.
+ * - 글자 수를 1~12자로 제한한다.
+ * - 비어 있거나 유효하지 않으면 안전한 기본값을 사용한다.
  */
 export function sanitizeNickname(input: unknown, defaultPrefix: string = "관람객"): string {
   if (typeof input !== "string") {
@@ -40,8 +40,8 @@ export function sanitizeNickname(input: unknown, defaultPrefix: string = "관람
 }
 
 /**
- * Sanitizes and clamps numerical 3D coordinates.
- * Prevents NaN, Infinity, and out-of-world teleportation exploits.
+ * 3D 좌표 값을 정리하고 허용 범위 안으로 제한한다.
+ * NaN, Infinity, 월드 바깥으로 순간 이동하는 입력을 차단한다.
  */
 export function clampCoordinate(
   value: unknown,

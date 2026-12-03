@@ -9,10 +9,9 @@ interface BellStrikerAndRopesProps {
 }
 
 /**
- * Striker (당목) & 5 Pulling Ropes (타종용 밧줄)
- * Renders the suspended wooden log mallet and the 5 pulling ropes
- * with interactive ground placement markers for 1-player and 2-5 player cooperation.
- * Dynamically reacts to momentum swings and multi-user rope occupation.
+ * 매달린 당목과 타종용 밧줄 5개를 표시한다.
+ * 1인 또는 2~5인 협동을 위한 상호작용 바닥 표시도 함께 렌더링한다.
+ * 반동에 따른 흔들림과 여러 플레이어의 줄 점유 상태를 반영한다.
  */
 export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRinging = false }) => {
   const strikerGroupRef = useRef<THREE.Group>(null);
@@ -62,7 +61,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
   return (
     <group position={[0, 3.2, 0]}>
       {/* ============================================================ */}
-      {/* 1. SUSPENDED WOODEN STRIKER (당목 - 撞木)                     */}
+      {/* 1. 매달린 나무 당목 */}
       {/* ============================================================ */}
       <group ref={strikerGroupRef} position={[0, 0, 2.4]}>
         {/* 앞뒤 지지용 매다는 사슬 */}
@@ -75,19 +74,19 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
           <meshStandardMaterial color="#4a4d52" metalness={0.8} roughness={0.3} />
         </mesh>
 
-        {/* Heavy Cylindrical Pine Mallet Log (소나무 원목 통나무 당목) */}
+        {/* 무거운 소나무 원목으로 만든 원통형 당목 */}
         <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.26, 0.26, 2.8, 24]} />
           <meshStandardMaterial color="#5c3822" roughness={0.8} />
         </mesh>
 
-        {/* Front Striking Iron/Bronze Cap (타격부 금속 보강 캡) */}
+        {/* 앞쪽 타격부를 보강하는 금속 덮개 */}
         <mesh position={[0, 0, -1.4]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.28, 0.28, 0.15, 24]} />
           <meshStandardMaterial color="#7a623a" metalness={0.7} roughness={0.4} />
         </mesh>
 
-        {/* Rear Rope Tie Rings (뒤쪽 줄 연결 고리) */}
+        {/* 뒤쪽 줄 연결 고리 */}
         <mesh position={[0, 0, 1.35]}>
           <torusGeometry args={[0.16, 0.04, 12, 16]} />
           <meshStandardMaterial color="#4a4d52" metalness={0.8} />
@@ -95,7 +94,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
       </group>
 
       {/* ============================================================ */}
-      {/* 2. FIVE TRADITIONAL PULLING ROPES (5개의 타종 줄 및 손잡이)    */}
+      {/* 2. 전통 타종용 밧줄 5개와 손잡이 */}
       {/* ============================================================ */}
       {ROPE_CONFIGS.map((rope) => {
         const isMyRope = isHoldingRope && currentRopeIndex === rope.id;
@@ -115,13 +114,13 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
         const ropeGeo = new THREE.TubeGeometry(curve, 16, 0.035, 8, false);
 
         // 상태에 따라 바닥 고리 색상 변경
-        let ringColor = "#f5c542"; // Golden default for available ropes
+        let ringColor = "#f5c542"; // 사용 가능한 줄은 금색으로 표시
         let ringOpacity = 0.65;
         if (isMyRope) {
-          ringColor = "#2dd4bf"; // Bright cyan for local player
+          ringColor = "#2dd4bf"; // 내가 잡은 줄은 밝은 청록색으로 표시
           ringOpacity = 0.95;
         } else if (isOccupiedByOther) {
-          ringColor = "#f43f5e"; // Rose / red for other occupied
+          ringColor = "#f43f5e"; // 다른 플레이어가 잡은 줄은 붉은색으로 표시
           ringOpacity = 0.85;
         }
 
@@ -135,7 +134,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
               />
             </mesh>
 
-            {/* Rope Leather/Wood 처리 Knot */}
+            {/* 밧줄의 가죽·나무 매듭 */}
             <mesh position={[rope.x, -1.1, rope.z]} castShadow>
               <cylinderGeometry args={[0.07, 0.07, 0.35, 12]} />
               <meshStandardMaterial
@@ -144,7 +143,7 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
               />
             </mesh>
 
-            {/* Interactive Grip Zone Ring on Floor (DAY 9: 상호작용 영역 시각화) */}
+            {/* 바닥의 줄 잡기 상호작용 영역 (DAY 9) */}
             <mesh position={[rope.x, -1.17, rope.z]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[0.28, 0.42, 32]} />
               <meshBasicMaterial

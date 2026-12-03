@@ -3,7 +3,7 @@ import { useNetworkStore } from "../../store/useNetworkStore";
 import { useUIStore } from "../../store/useUIStore";
 
 export const Header: React.FC = () => {
-  const { isConnected, isConnecting, players, nickname, weather } = useNetworkStore();
+  const { isConnected, isConnecting, players, nickname, weather, weatherUpdatedAt } = useNetworkStore();
   const setShowNicknameModal = useUIStore((state) => state.setShowNicknameModal);
   const setIsHelpOpen = useUIStore((state) => state.setIsHelpOpen);
   const isHelpOpen = useUIStore((state) => state.isHelpOpen);
@@ -14,12 +14,12 @@ export const Header: React.FC = () => {
     const updateClock = () => {
       const now = new Date();
       setTimeString(
-        now.toLocaleTimeString("ko-KR", {
+        new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul",
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
           hour12: false,
-        })
+        }).format(now)
       );
     };
     updateClock();
@@ -49,7 +49,7 @@ export const Header: React.FC = () => {
           <span className="time-text">서울 {timeString}</span>
         </div>
 
-        <div className="time-badge" title="서울 실시간 날씨 · 서버에서 10분마다 갱신">
+        <div className="time-badge" title={weatherUpdatedAt ? `서울 실시간 날씨 · 갱신 ${new Date(weatherUpdatedAt).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul" })}` : "서울 날씨 정보를 기다리는 중"}>
           <span aria-hidden="true">{weather === "RAIN" ? "🌧️" : weather === "SNOW" ? "❄️" : weather === "CLOUDY" ? "☁️" : "☀️"}</span>
           <span className="time-text">서울 {weatherLabel}</span>
         </div>

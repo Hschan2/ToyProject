@@ -14,11 +14,11 @@ test("Bell System: Rope Configuration and 5-Player Limit Constants", () => {
   assert.strictEqual(REQUIRED_SWINGS_TO_STRIKE, 4, "4 momentum swings to strike bell");
   assert.ok(ROPE_INTERACTION_RADIUS > 0, "Interaction radius is positive");
 
-  // Verify all ropes have unique IDs and coordinates
+  // 모든 줄의 ID와 좌표가 서로 다른지 확인한다.
   const ids = new Set(ROPE_CONFIGS.map((r) => r.id));
   assert.strictEqual(ids.size, 5, "All rope IDs are unique (0-4)");
 
-  // Center main rope check
+  // 중앙 줄을 확인한다.
   const mainRope = ROPE_CONFIGS.find((r) => r.id === 0);
   assert.ok(mainRope);
   assert.strictEqual(mainRope.x, 0);
@@ -28,13 +28,13 @@ test("Bell System: Rope Configuration and 5-Player Limit Constants", () => {
 test("Bell System (DAY 9): Grab and release rope state flow", () => {
   const store = useBellStore.getState();
 
-  // Initially not holding rope
+  // 처음에는 줄을 잡고 있지 않다.
   store.setHoldingRope(false);
   assert.strictEqual(store.isHoldingRope, false);
   assert.strictEqual(store.currentRopeIndex, -1);
   assert.strictEqual(store.getOccupiedCount(), 0);
 
-  // Grab rope index 0 (Center rope)
+  // 0번 중앙 줄을 잡는다.
   store.setHoldingRope(true, 0);
   const stateAfterGrab = useBellStore.getState();
   assert.strictEqual(stateAfterGrab.isHoldingRope, true);
@@ -42,7 +42,7 @@ test("Bell System (DAY 9): Grab and release rope state flow", () => {
   assert.strictEqual(stateAfterGrab.getOccupiedCount(), 1);
   assert.strictEqual(stateAfterGrab.occupiedRopes[0]?.sessionId, "local");
 
-  // Release rope
+  // 줄을 놓는다.
   stateAfterGrab.setHoldingRope(false);
   const stateAfterRelease = useBellStore.getState();
   assert.strictEqual(stateAfterRelease.isHoldingRope, false);
@@ -54,7 +54,7 @@ test("Bell System (DAY 9): Multi-player occupancy tracking up to 5 slots", () =>
   const store = useBellStore.getState();
   store.setHoldingRope(false);
 
-  // Occupy 4 other ropes with remote players
+  // 다른 플레이어가 나머지 줄 4개를 잡는다.
   for (let i = 1; i < 5; i++) {
     store.setOccupant(i, {
       sessionId: `session_${i}`,
@@ -64,16 +64,16 @@ test("Bell System (DAY 9): Multi-player occupancy tracking up to 5 slots", () =>
 
   assert.strictEqual(store.getOccupiedCount(), 4);
 
-  // Grab remaining rope 0
+  // 남은 0번 줄을 잡는다.
   store.setHoldingRope(true, 0);
   assert.strictEqual(store.getOccupiedCount(), 5);
 
-  // Clear one remote player
+  // 원격 플레이어 한 명의 줄 점유를 해제한다.
   store.clearOccupantBySession("session_2");
   assert.strictEqual(store.getOccupiedCount(), 4);
   assert.strictEqual(useBellStore.getState().occupiedRopes[2], null);
 
-  // Cleanup
+  // 테스트 상태를 초기화한다.
   store.setHoldingRope(false);
   for (let i = 0; i < 5; i++) {
     store.setOccupant(i, null);
@@ -86,29 +86,29 @@ test("Bell System (DAY 10): 1-Player swing momentum accumulation and bell strike
 
   assert.strictEqual(useBellStore.getState().swingStep, 0);
 
-  // 1st Swing: GOOD
+  // 첫 번째 흔들기: GOOD
   const strike1 = store.recordSwing("GOOD");
   assert.strictEqual(strike1, false, "Not striking on 1st swing");
   assert.strictEqual(useBellStore.getState().swingStep, 1);
   assert.strictEqual(useBellStore.getState().lastQuality, "GOOD");
 
-  // 2nd Swing: MISS (momentum should not increase)
+  // 두 번째 흔들기: MISS (반동 단계가 증가하지 않아야 한다.)
   const strike2 = store.recordSwing("MISS");
   assert.strictEqual(strike2, false, "Not striking on miss");
   assert.strictEqual(useBellStore.getState().swingStep, 1, "Swing step stays at 1 on miss");
   assert.strictEqual(useBellStore.getState().lastQuality, "MISS");
 
-  // 3rd Swing: PERFECT
+  // 세 번째 흔들기: PERFECT
   const strike3 = store.recordSwing("PERFECT");
   assert.strictEqual(strike3, false);
   assert.strictEqual(useBellStore.getState().swingStep, 2);
 
-  // 4th Swing: GOOD
+  // 네 번째 흔들기: GOOD
   const strike4 = store.recordSwing("GOOD");
   assert.strictEqual(strike4, false);
   assert.strictEqual(useBellStore.getState().swingStep, 3);
 
-  // 5th Swing (4th successful swing): PERFECT -> triggers bell strike!
+  // 다섯 번째 흔들기(네 번째 성공): PERFECT로 종이 울린다.
   const initialBellCount = useBellStore.getState().bellRungCount;
   const strike5 = store.recordSwing("PERFECT");
   assert.strictEqual(strike5, true, "Strikes bell on 4th successful swing");
@@ -116,7 +116,7 @@ test("Bell System (DAY 10): 1-Player swing momentum accumulation and bell strike
   assert.strictEqual(useBellStore.getState().bellRungCount, initialBellCount + 1);
   assert.strictEqual(useBellStore.getState().isBellRinging, true);
 
-  // Cleanup
+  // 테스트 상태를 초기화한다.
   store.setHoldingRope(false);
 });
 
@@ -125,22 +125,22 @@ test("Bell System (DAY 10): Server bell strike sync avoids double-counting self 
   store.setBellRungCount(0);
   store.setHoldingRope(true, 0);
 
-  // Simulate 4 local swings completing strike (bellRungCount becomes 1)
+  // 로컬 흔들기 4회 성공을 재현한다. 종 울림 횟수는 1이 된다.
   store.recordSwing("PERFECT");
   store.recordSwing("PERFECT");
   store.recordSwing("PERFECT");
   store.recordSwing("PERFECT");
   assert.strictEqual(useBellStore.getState().bellRungCount, 1);
 
-  // Server echoes bell_strike for self with bellRungCount: 1 -> must NOT double-increment to 2
+  // 서버가 내 bell_strike 횟수 1을 되돌려 보내도 2로 중복 증가하면 안 된다.
   store.syncRemoteBellStrike(1, true);
   assert.strictEqual(useBellStore.getState().bellRungCount, 1);
 
-  // Remote player strikes bell -> updates to server count 2 and triggers ringing state
+  // 원격 플레이어가 종을 치면 서버 횟수 2로 갱신하고 울림 상태를 시작한다.
   store.syncRemoteBellStrike(2, false);
   assert.strictEqual(useBellStore.getState().bellRungCount, 2);
   assert.strictEqual(useBellStore.getState().isBellRinging, true);
 
-  // Cleanup
+  // 테스트 상태를 초기화한다.
   store.setHoldingRope(false);
 });

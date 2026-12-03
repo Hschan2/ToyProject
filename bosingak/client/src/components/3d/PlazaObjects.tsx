@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * Single Traditional Korean Octagonal Stone Lantern (팔각 석등)
+ * 한국 전통 팔각 석등 하나를 표현한다.
  */
 const StoneLantern: React.FC<{ position: [number, number, number] }> = ({ position }) => {
   const stoneMat = {
@@ -12,25 +12,25 @@ const StoneLantern: React.FC<{ position: [number, number, number] }> = ({ positi
 
   return (
     <group position={position}>
-      {/* 1. Base Pedestal (지대석 & 하대석) */}
+      {/* 1. 지대석과 하대석 */}
       <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.65, 0.75, 0.3, 8]} />
         <meshStandardMaterial {...stoneMat} />
       </mesh>
 
-      {/* 2. Octagonal Pillar (간주석) */}
+      {/* 2. 팔각 간주석 */}
       <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.22, 0.25, 0.9, 8]} />
         <meshStandardMaterial {...stoneMat} />
       </mesh>
 
-      {/* 3. Upper Lotus Platform (상대석) */}
+      {/* 3. 위쪽 연꽃무늬 상대석 */}
       <mesh position={[0, 1.3, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.6, 0.35, 0.2, 8]} />
         <meshStandardMaterial {...stoneMat} />
       </mesh>
 
-      {/* 4. Fire Chamber (화사석 - 화창이 뚫린 등실) */}
+      {/* 4. 화창이 뚫린 화사석 등실 */}
       <mesh position={[0, 1.65, 0]} castShadow>
         <cylinderGeometry args={[0.48, 0.52, 0.5, 8]} />
         <meshStandardMaterial color="#43464e" roughness={0.8} />
@@ -50,13 +50,13 @@ const StoneLantern: React.FC<{ position: [number, number, number] }> = ({ positi
         castShadow
       />
 
-      {/* 5. Octagonal Roof Stone (옥개석) */}
+      {/* 5. 팔각 옥개석 */}
       <mesh position={[0, 2.05, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.25, 0.85, 0.3, 8]} />
         <meshStandardMaterial {...stoneMat} />
       </mesh>
 
-      {/* 6. Finial Jewel Bead (보주) */}
+      {/* 6. 꼭대기 보주 */}
       <mesh position={[0, 2.3, 0]} castShadow>
         <sphereGeometry args={[0.14, 16, 16]} />
         <meshStandardMaterial color="#7a7e8a" roughness={0.7} />
@@ -66,7 +66,7 @@ const StoneLantern: React.FC<{ position: [number, number, number] }> = ({ positi
 };
 
 /**
- * Traditional Korean Pine Tree (고풍스러운 한국 소나무)
+ * 고풍스러운 한국 전통 소나무를 표현한다.
  */
 const KoreanPineTree: React.FC<{ position: [number, number, number]; rotationY?: number; scale?: number }> = ({
   position,
@@ -87,7 +87,7 @@ const KoreanPineTree: React.FC<{ position: [number, number, number]; rotationY?:
         <meshStandardMaterial color="#3d271d" roughness={0.9} />
       </mesh>
 
-      {/* Pine Needle Cloud Canopies (소나무 잎 구름 층) */}
+      {/* 구름 모양으로 층을 이룬 소나무 잎 */}
       <mesh position={[0.7, 4.4, 0.2]} castShadow>
         <sphereGeometry args={[1.5, 12, 10]} />
         <meshStandardMaterial color="#193322" roughness={0.8} />
@@ -105,8 +105,7 @@ const KoreanPineTree: React.FC<{ position: [number, number, number]; rotationY?:
 };
 
 /**
- * Plaza Environment Objects
- * Places 4 octagonal stone lanterns, outer boundary balustrades, and pine trees.
+ * 광장에 팔각 석등 4개와 바깥 경계 난간, 소나무를 배치한다.
  */
 export const PlazaObjects: React.FC = () => {
   return (

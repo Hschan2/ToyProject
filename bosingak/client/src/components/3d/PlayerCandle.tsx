@@ -7,9 +7,9 @@ interface PlayerCandleProps {
 }
 
 /**
- * DAY 14: Candle held by the local or remote player.
- * Positioned relative to the character's right hand (~right-side, shoulder height).
- * This component is placed inside the player's <group> so it moves with the character.
+ * DAY 14: 로컬 또는 원격 플레이어가 들고 있는 촛불이다.
+ * 캐릭터의 오른손 근처, 어깨 높이에 배치한다.
+ * 플레이어 그룹 안에서 함께 움직인다.
  */
 export const PlayerCandle: React.FC<PlayerCandleProps> = ({ isRinging = false }) => {
   // 캐릭터 로컬 좌표에서 오른손 기준 상대 위치

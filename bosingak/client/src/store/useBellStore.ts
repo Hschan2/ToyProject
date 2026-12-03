@@ -50,51 +50,51 @@ export interface CoopRoundResultPayload {
 }
 
 interface BellState {
-  // Rope interaction state (DAY 9)
+  // 줄 상호작용 상태 (DAY 9)
   isHoldingRope: boolean;
-  currentRopeIndex: number; // -1 if not holding, 0-4
-  nearbyRopeIndex: number | null; // Nearest rope in interaction range
-  occupiedRopes: Record<number, RopeOccupant | null>; // 0 to 4
+  currentRopeIndex: number; // 잡지 않은 경우 -1, 줄을 잡으면 0~4
+  nearbyRopeIndex: number | null; // 상호작용 범위에서 가장 가까운 줄
+  occupiedRopes: Record<number, RopeOccupant | null>; // 줄 번호 0~4
   ropeRejectionMessage: string | null;
 
-  // Timing & Cooperative Bell Striking state (DAY 10 ~ 12)
-  swingStep: number; // 0 to 4
-  swingMagnitude: number; // 0.0 to 1.0 for visual striker pull
+  // 타이밍 및 협동 종 치기 상태 (DAY 10~12)
+  swingStep: number; // 0~4 단계
+  swingMagnitude: number; // 당목 당김 정도를 나타내는 0.0~1.0 값
   isSwinging: boolean;
   lastQuality: TimingQuality | null;
   feedbackMessage: string | null;
   isBellRinging: boolean;
   bellRungCount: number;
 
-  // Cooperative Round Sync (DAY 11 & 12)
+  // 협동 라운드 동기화 (DAY 11~12)
   coopActive: boolean;
   coopRoundId: number;
-  coopCycleStartTime: number; // Adjusted to local Date.now() clock
+  coopCycleStartTime: number; // 로컬 Date.now() 시각에 맞춘 값
   coopParticipants: CoopParticipantStatus[];
   hasSubmittedRound: boolean;
   lastRoundSuccess: boolean | null;
   lastRoundResults: CoopRoundResultPayload["results"];
 
-  // 3D Rebound animation impulse timestamp
+  // 3D 반동 애니메이션 충격 시각
   swingPulseTime: number;
   swingPulseQuality: TimingQuality | null;
 
-  // Actions
+  // 상태 변경 동작
   setNearbyRope: (index: number | null) => void;
   setHoldingRope: (holding: boolean, ropeIndex?: number) => void;
   setOccupant: (ropeIndex: number, occupant: RopeOccupant | null) => void;
   clearOccupantBySession: (sessionId: string) => void;
   setRopeRejectionMessage: (msg: string | null) => void;
 
-  // 1-player offline / local swing action
-  recordSwing: (quality: TimingQuality) => boolean; // returns true if bell strikes
+  // 오프라인 1인 플레이어의 로컬 종 흔들기 동작
+  recordSwing: (quality: TimingQuality) => boolean; // 종이 울리면 true를 반환한다.
   triggerBellStrike: () => void;
   syncRemoteBellStrike: (bellRungCount: number, isSelf: boolean) => void;
   resetSwingProgress: () => void;
   setBellRungCount: (count: number) => void;
   getOccupiedCount: () => number;
 
-  // Cooperative network sync actions
+  // 협동 플레이 네트워크 동기화 동작
   syncCoopRoundState: (payload: CoopRoundStatePayload) => void;
   markLocalRoundSubmitted: (quality: TimingQuality) => void;
   recordParticipantSwing: (event: {
@@ -190,7 +190,7 @@ export const useBellStore = create<BellState>((set, get) => ({
           hasSubmittedRound: false,
           lastQuality: null,
           feedbackMessage: null,
-          // Preserve coop state if remote players remain on ropes; clear if none
+          // 다른 플레이어가 줄을 잡고 있으면 협동 상태를 유지하고, 아무도 없으면 초기화한다.
           ...(Object.values(nextOccupied).every((v) => v === null)
             ? {
                 swingStep: 0,
@@ -301,13 +301,13 @@ export const useBellStore = create<BellState>((set, get) => ({
       feedbackMessage: "🔔 은은하고 웅장한 보신각 대종이 울려 퍼집니다...",
     }));
 
-    // Reset bell ringing animation after impulse
+    // 충격 애니메이션이 끝난 뒤 종 흔들림 상태를 초기화한다.
     bellRingingTimer = setTimeout(() => {
       bellRingingTimer = null;
       set({ isBellRinging: false });
     }, 1500);
 
-    // Auto-release rope after bell ringing completes (offline fallback)
+    // 오프라인 모드에서는 종 울림이 끝난 뒤 줄을 자동으로 놓는다.
     autoReleaseTimer = setTimeout(() => {
       autoReleaseTimer = null;
       const { isHoldingRope } = get();
@@ -324,7 +324,7 @@ export const useBellStore = create<BellState>((set, get) => ({
     }
 
     if (isSelf && !state.coopActive && state.bellRungCount >= bellRungCount) {
-      // Offline/DAY 10 direct local strike already triggered sound & increment
+      // 오프라인 DAY 10에서는 로컬 타격 시 이미 소리 재생과 횟수 증가가 처리됐다.
       set({ bellRungCount });
       return;
     }
@@ -391,7 +391,7 @@ export const useBellStore = create<BellState>((set, get) => ({
         quality: isNewRound ? null : (prevQualityBySession.get(p.sessionId) ?? null),
       }));
 
-      // Sync occupiedRopes from authoritative server list
+      // 서버의 기준 참여자 목록으로 occupiedRopes를 동기화한다.
       const nextOccupied: Record<number, RopeOccupant | null> = {
         0: null,
         1: null,

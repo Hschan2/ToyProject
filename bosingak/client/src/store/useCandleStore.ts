@@ -3,9 +3,9 @@ import { soundManager } from "../audio/SoundManager.ts";
 
 interface CandleState {
   hasCandle: boolean;
-  candleLit: boolean; // Always true while holding
+  candleLit: boolean; // 촛불을 들고 있으면 항상 켜져 있다.
 
-  // Actions
+  // 상태 변경 동작
   pickUpCandle: () => void;
   putDownCandle: () => void;
 }

@@ -4,13 +4,13 @@ import { cli, Options } from "@colyseus/loadtest";
 export async function main(options: Options) {
   const client = new Client(options.endpoint);
   const room: Room = await client.joinOrCreate(options.roomName, {
-    // your join options here...
+    // 입장 옵션을 여기에 입력한다.
   });
 
   console.log("joined successfully!");
 
   room.onMessage("message-type", (payload: any) => {
-    // logic
+    // 부하 테스트 동작
   });
 
   room.onStateChange((state: any) => {

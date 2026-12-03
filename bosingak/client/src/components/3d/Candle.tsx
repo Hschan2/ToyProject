@@ -5,16 +5,16 @@ import * as THREE from "three";
 interface CandleProps {
   /** 촛불 밑면의 월드 좌표 */
   position?: [number, number, number];
-  /** Whether the bell is currently ringing (triggers flicker) */
+  /** 종이 울리는 중인지 여부(불꽃 흔들림에 반영) */
   isRinging?: boolean;
   /** 크기 배율(기본값 1.0) */
   scale?: number;
 }
 
 /**
- * DAY 14: Single 3D Candle with procedural flame animation.
- * Features a wax pillar, animated flame mesh, and a dynamic point light.
- * When isRinging is true the flame flickers vigorously.
+ * DAY 14: 절차적인 불꽃 애니메이션이 적용된 3D 촛불이다.
+ * 촛농 기둥과 움직이는 불꽃, 밝기가 변하는 점광원으로 구성한다.
+ * 종이 울릴 때는 불꽃이 크게 흔들린다.
  */
 export const Candle: React.FC<CandleProps> = ({
   position = [0, 0, 0],
@@ -23,7 +23,7 @@ export const Candle: React.FC<CandleProps> = ({
 }) => {
   const flameRef = useRef<THREE.Mesh>(null);
   const lightRef = useRef<THREE.PointLight>(null);
-  const timeRef = useRef(Math.random() * 100); // Random phase offset per candle
+  const timeRef = useRef(Math.random() * 100); // 촛불마다 다른 애니메이션 위상을 적용한다.
 
   // 촛불마다 다른 흔들림을 만들기 위한 시드
   const noiseSeed = useMemo(() => Math.random() * 1000, []);

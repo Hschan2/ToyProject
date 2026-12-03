@@ -9,15 +9,15 @@ test("Terrain: Plaza ground elevation is 0", () => {
 });
 
 test("Terrain: Front entrance stairs calculate smooth height ramp", () => {
-  // At the bottom of the stairs (z = 12.3)
+  // 계단 아래쪽(z = 12.3)
   const bottom = getTerrainHeight(0, 12.3, 0);
   assert.strictEqual(bottom, 0);
 
-  // Midway up the stairs (z = 11.05)
+  // 계단 중간(z = 11.05)
   const midway = getTerrainHeight(0, 11.05, 0.5);
   assert.ok(midway > 0.5 && midway < 1.5, `Midway height ${midway} should be between 0.5 and 1.5`);
 
-  // At the top entrance to the pavilion deck (z = 9.8)
+  // 누각 마루로 들어가는 계단 위쪽(z = 9.8)
   const top = getTerrainHeight(0, 9.8, 1.8);
   assert.strictEqual(top, 2.02);
 });
@@ -28,14 +28,14 @@ test("Terrain: Upper pavilion deck elevation is 2.02 when on platform", () => {
 });
 
 test("Terrain: Resolves central bell collision by pushing player outward", () => {
-  // Bell center is (0, 0)
+  // 종 중심은 (0, 0)
   const resolved = resolveCollisions(0.5, 0.5, 2.02);
   const dist = Math.sqrt(resolved.x * resolved.x + resolved.z * resolved.z);
   assert.ok(dist >= 2.0, `Resolved distance ${dist} must be at least the bell collision radius`);
 });
 
 test("Terrain: Resolves stone lantern collision in plaza", () => {
-  // Lantern at (12, 12)
+  // 석등은 (12, 12)에 있다.
   const resolved = resolveCollisions(12.1, 12.1, 0);
   const dx = resolved.x - 12;
   const dz = resolved.z - 12;
