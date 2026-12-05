@@ -28,6 +28,7 @@ interface SyncedPlayerSchema {
 class ColyseusClientManager {
   private client: ColyseusSDK | null = null;
   private room: Room | null = null;
+  private connectionPromise: Promise<boolean> | null = null;
 
   constructor() {
     this.initClient();
@@ -41,7 +42,20 @@ class ColyseusClientManager {
     }
   }
 
-  public async connect(nickname: string): Promise<boolean> {
+  public connect(nickname: string): Promise<boolean> {
+    if (this.room) return Promise.resolve(true);
+    if (this.connectionPromise) return this.connectionPromise;
+
+    const attempt = this.connectInternal(nickname);
+    this.connectionPromise = attempt;
+    const clearPending = () => {
+      if (this.connectionPromise === attempt) this.connectionPromise = null;
+    };
+    void attempt.then(clearPending, clearPending);
+    return attempt;
+  }
+
+  private async connectInternal(nickname: string): Promise<boolean> {
     const store = useNetworkStore.getState();
     store.setConnecting(true);
     store.setConnectionError(null);
@@ -65,7 +79,7 @@ class ColyseusClientManager {
       callbacks.onChange(this.room.state, () => {
         const state = this.room?.state as unknown as { weather?: string; weatherUpdatedAt?: number } | undefined;
         const validWeather = ["CLEAR", "CLOUDY", "RAIN", "SNOW"];
-        if (state?.weather && validWeather.includes(state.weather)) {
+        if (state?.weather && validWeather.includes(state.weather) && typeof state.weatherUpdatedAt === "number" && state.weatherUpdatedAt > 0) {
           useNetworkStore.getState().setWeather(state.weather as "CLEAR" | "CLOUDY" | "RAIN" | "SNOW", state.weatherUpdatedAt);
         }
       });

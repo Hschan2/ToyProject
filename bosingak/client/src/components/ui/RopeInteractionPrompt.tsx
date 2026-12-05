@@ -11,10 +11,12 @@ export const RopeInteractionPrompt: React.FC = () => {
   const isHoldingRope = useBellStore((state) => state.isHoldingRope);
   const occupiedRopes = useBellStore((state) => state.occupiedRopes);
   const getOccupiedCount = useBellStore((state) => state.getOccupiedCount);
+  const ropeRejectionMessage = useBellStore((state) => state.ropeRejectionMessage);
 
   // 이미 줄을 잡았거나 줄 근처에 없으면 안내를 표시하지 않음
-  if (isHoldingRope || nearbyRopeIndex === null) {
-    return null;
+  if (isHoldingRope) return null;
+  if (nearbyRopeIndex === null) {
+    return ropeRejectionMessage ? <div className="rope-prompt-error" role="status">{ropeRejectionMessage}</div> : null;
   }
 
   const rope = ROPE_CONFIGS[nearbyRopeIndex];
@@ -42,6 +44,7 @@ export const RopeInteractionPrompt: React.FC = () => {
         </div>
 
         <div className="rope-prompt-body">
+          {ropeRejectionMessage && <div className="rope-prompt-error" role="status">{ropeRejectionMessage}</div>}
           {isSlotOccupied ? (
             <div className="prompt-occupied">
               <span className="icon">🔒</span>

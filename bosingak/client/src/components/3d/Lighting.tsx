@@ -7,17 +7,17 @@ import type { WeatherType } from "../../types";
  */
 export const Lighting: React.FC<{ weather?: WeatherType; hour?: number }> = ({ weather = "CLEAR", hour = 22 }) => {
   const daylight = Math.min(1, Math.max(0, (hour - 5) / 2), Math.max(0, (19 - hour) / 2));
-  const cloudFactor = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW" ? 0.55 : 1;
+  const cloudFactor = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW" ? 0.82 : 1;
   return (
     <group name="SceneLighting">
       {/* 1. 차가운 달빛을 기본으로 한 주변광 */}
-      <ambientLight color={daylight > 0.5 ? "#c8d9ee" : "#141a2e"} intensity={(0.9 + daylight * 0.35) * cloudFactor} />
+      <ambientLight color={daylight > 0.5 ? "#c8d9ee" : "#9bb8e0"} intensity={(daylight > 0.5 ? 1.05 : 2.6) * cloudFactor} />
 
       {/* 2. 달 위치에서 비추며 그림자를 만드는 방향광 */}
       <directionalLight
         position={[28, 38, -32]}
         color={daylight > 0.5 ? "#ffe2ad" : "#a9c2e6"}
-        intensity={(1.25 + daylight * 0.3) * cloudFactor}
+        intensity={(daylight > 0.5 ? 1.4 : 2.8) * cloudFactor}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}

@@ -123,7 +123,7 @@ export const ROPE_CONFIGS: RopeConfig[] = [
 ];
 
 /** 줄 손잡이 표시 주변의 상호작용 반경(미터) */
-export const ROPE_INTERACTION_RADIUS = 1.6;
+export const ROPE_INTERACTION_RADIUS = 2.2;
 
 /** 종을 치는 데 필요한 반동 성공 횟수 */
 export const REQUIRED_SWINGS_TO_STRIKE = 4;

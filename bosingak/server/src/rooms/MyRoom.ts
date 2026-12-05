@@ -275,25 +275,28 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
       try {
         if (typeof message.x === "number") {
-          player.x = clampCoordinate(message.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, player.x);
+          const next = clampCoordinate(message.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, player.x);
+          if (next !== player.x) player.x = next;
         }
         if (typeof message.y === "number") {
-          player.y = clampCoordinate(message.y, WORLD_BOUNDS.minY, WORLD_BOUNDS.maxY, player.y);
+          const next = clampCoordinate(message.y, WORLD_BOUNDS.minY, WORLD_BOUNDS.maxY, player.y);
+          if (next !== player.y) player.y = next;
         }
         if (typeof message.z === "number") {
-          player.z = clampCoordinate(message.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ, player.z);
+          const next = clampCoordinate(message.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ, player.z);
+          if (next !== player.z) player.z = next;
         }
         if (typeof message.rotationY === "number" && Number.isFinite(message.rotationY)) {
-          player.rotationY = message.rotationY;
+          if (message.rotationY !== player.rotationY) player.rotationY = message.rotationY;
         }
         if (typeof message.state === "string" && message.state in PLAYER_STATES) {
-          player.state = message.state;
+          if (player.state !== message.state) player.state = message.state;
           if (message.state === PLAYER_STATES.PRAYING) {
             if (typeof message.prayerType === "string" && VALID_PRAYER_TYPES.has(message.prayerType)) {
-              player.prayerType = message.prayerType;
+              if (player.prayerType !== message.prayerType) player.prayerType = message.prayerType;
             }
           } else {
-            player.prayerType = "";
+            if (player.prayerType !== "") player.prayerType = "";
           }
         }
       } catch (err) {
@@ -670,6 +673,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   }
 
   onDrop(client: Client, code: CloseCode) {
+    console.info(`[MyRoom] Client ${client.sessionId} dropped (code ${code}); holding seat for 30 seconds.`);
     this.allowReconnection(client, 30).catch(() => {});
   }
 

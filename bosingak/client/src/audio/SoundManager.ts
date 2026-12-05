@@ -8,6 +8,7 @@ class SoundManager {
   private masterGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private windSource: AudioBufferSourceNode | null = null;
+  private windStopTimer: ReturnType<typeof setTimeout> | null = null;
   private isWindPlaying = false;
   private weatherSource: AudioBufferSourceNode | null = null;
   private weatherGain: GainNode | null = null;
@@ -70,15 +71,21 @@ class SoundManager {
   public startWind() {
     const ctx = this.ensureContext();
     if (!ctx || this.isWindPlaying) return;
+    if (this.windStopTimer) {
+      clearTimeout(this.windStopTimer);
+      this.windStopTimer = null;
+    }
 
     try {
-      // 5초 길이로 반복되는 노이즈 버퍼
-      const bufferSize = ctx.sampleRate * 5;
+      // 불규칙한 돌풍이 섞인 12초 핑크 노이즈 버퍼
+      const duration = 12;
+      const bufferSize = ctx.sampleRate * duration;
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
+      const gustPoints = Array.from({ length: 25 }, () => 0.12 + Math.random() * 0.88);
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
 
-      // 포근한 바람 느낌을 주는 핑크 노이즈 생성
+      // 일정한 기계음처럼 들리지 않도록 노이즈에 천천히 변하는 돌풍 세기를 입힌다.
       for (let i = 0; i < bufferSize; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -87,7 +94,11 @@ class SoundManager {
         b3 = 0.86650 * b3 + white * 0.3104856;
         b4 = 0.55000 * b4 + white * 0.5329522;
         b5 = -0.7616 * b5 - white * 0.0168980;
-        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        const segment = i / (ctx.sampleRate * 0.5);
+        const point = Math.min(gustPoints.length - 2, Math.floor(segment));
+        const blend = (1 - Math.cos((segment - point) * Math.PI)) * 0.5;
+        const gust = gustPoints[point] + (gustPoints[point + 1] - gustPoints[point]) * blend;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08 * gust;
         b6 = white * 0.115926;
       }
 
@@ -95,26 +106,21 @@ class SoundManager {
       this.windSource.buffer = noiseBuffer;
       this.windSource.loop = true;
 
-      // 휘파람처럼 부는 바람 소리를 위한 저역 및 대역 통과 필터
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(320, ctx.currentTime);
-
-      // 바람 세기를 천천히 바꾸는 저주파 발진기(LFO)
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.setValueAtTime(0.15, ctx.currentTime); // 약 6초마다 부드러운 돌풍 발생
-      lfoGain.gain.setValueAtTime(140, ctx.currentTime);
-
-      lfo.connect(filter.frequency);
-      lfo.start();
+      // 에어컨처럼 일정한 고음과 저주파 웅웅거림을 줄이고 바람의 숨결만 남긴다.
+      const highPass = ctx.createBiquadFilter();
+      highPass.type = "highpass";
+      highPass.frequency.setValueAtTime(95, ctx.currentTime);
+      const lowPass = ctx.createBiquadFilter();
+      lowPass.type = "lowpass";
+      lowPass.frequency.setValueAtTime(850, ctx.currentTime);
 
       this.windGain = ctx.createGain();
-      this.windGain.gain.setValueAtTime(0.01, ctx.currentTime);
-      this.windGain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 3);
+      this.windGain.gain.setValueAtTime(0.001, ctx.currentTime);
+      this.windGain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 2.5);
 
-      this.windSource.connect(filter);
-      filter.connect(this.windGain);
+      this.windSource.connect(highPass);
+      highPass.connect(lowPass);
+      lowPass.connect(this.windGain);
       if (this.masterGain) {
         this.windGain.connect(this.masterGain);
       }
@@ -132,15 +138,21 @@ class SoundManager {
   public stopWind() {
     if (!this.isWindPlaying || !this.windSource) return;
     try {
-      if (this.windGain && this.ctx) {
-        this.windGain.gain.setTargetAtTime(0.001, this.ctx.currentTime, 0.5);
+      const source = this.windSource;
+      const gain = this.windGain;
+      this.isWindPlaying = false;
+      this.windSource = null;
+      this.windGain = null;
+      if (this.ctx && gain) {
+        gain.gain.cancelScheduledValues(this.ctx.currentTime);
+        gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025);
       }
-      setTimeout(() => {
-        this.windSource?.stop();
-        this.windSource?.disconnect();
-        this.windSource = null;
-        this.isWindPlaying = false;
-      }, 600);
+      this.windStopTimer = setTimeout(() => {
+        try { source.stop(); } catch { /* already stopped */ }
+        source.disconnect();
+        gain?.disconnect();
+        this.windStopTimer = null;
+      }, 120);
     } catch (err) {
       console.error(err);
       this.isWindPlaying = false;
@@ -201,7 +213,7 @@ class SoundManager {
     ];
 
     const bellBus = ctx.createGain();
-    bellBus.gain.setValueAtTime(0.8, now);
+    bellBus.gain.setValueAtTime(1.25, now);
     if (this.masterGain) {
       bellBus.connect(this.masterGain);
     }
@@ -230,12 +242,23 @@ class SoundManager {
 
       partGain.gain.setValueAtTime(0.0001, now);
       // 빠른 어택
-      partGain.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+      partGain.gain.exponentialRampToValueAtTime(Math.min(gain * 1.8, 0.95), now + 0.02);
       // 긴 잔향 감쇠
       partGain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
 
       osc.connect(partGain);
+      const delay = ctx.createDelay(2);
+      const echoGain = ctx.createGain();
+      const tone = ctx.createBiquadFilter();
+      delay.delayTime.setValueAtTime(0.34, now);
+      echoGain.gain.setValueAtTime(0.22, now);
+      tone.type = "lowpass";
+      tone.frequency.setValueAtTime(1700, now);
       partGain.connect(bellBus);
+      partGain.connect(delay);
+      delay.connect(tone);
+      tone.connect(echoGain);
+      echoGain.connect(bellBus);
 
       osc.start(now);
       osc.stop(now + decay + 0.1);

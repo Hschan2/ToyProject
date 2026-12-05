@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -81,17 +81,19 @@ const CameraController: React.FC = () => {
  */
 export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = false }) => {
   const weather = useNetworkStore((state) => state.weather);
-  const getSeoulHour = () => {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const weatherTimezone = useNetworkStore((state) => state.weatherTimezone);
+  const getLocationHour = useCallback(() => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: weatherTimezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     const hourPart = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
     const minutePart = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
     return hourPart + minutePart / 60;
-  };
-  const [hour, setHour] = useState(getSeoulHour);
+  }, [weatherTimezone]);
+  const [hour, setHour] = useState(() => getLocationHour());
   useEffect(() => {
-    const timer = window.setInterval(() => setHour(getSeoulHour()), 60_000);
+    setHour(getLocationHour());
+    const timer = window.setInterval(() => setHour(getLocationHour()), 60_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [getLocationHour]);
   return (
     <Canvas
       shadows
@@ -99,7 +101,7 @@ export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = fals
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.1,
+        toneMappingExposure: 1.35,
       }}
       style={{ width: "100%", height: "100%", position: "absolute", top: 0, left: 0 }}
     >

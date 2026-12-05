@@ -63,7 +63,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.z = -0.08;
 
       // 위아래로 움직이며 상체를 기울인다.
-      bodyRef.current.position.y = Math.abs(Math.sin(phase * 2)) * 0.06;
+      bodyRef.current.position.y = Math.abs(Math.sin(phase * 2)) * 0.008;
       bodyRef.current.rotation.x = 0.06;
       bodyRef.current.rotation.z = Math.sin(phase) * 0.03;
 
@@ -97,7 +97,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightArmRef.current.rotation.z = 0.2;
 
       // 상체와 머리가 차분하게 호흡하는 움직임
-      const breath = Math.sin(idlePhaseRef.current * 1.5) * 0.015;
+      const breath = Math.sin(idlePhaseRef.current * 1.5) * 0.003;
       bodyRef.current.position.y = breath;
       bodyRef.current.rotation.x = 0.04;
       bodyRef.current.rotation.z = 0;
@@ -151,7 +151,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.rotation.x = 0;
       rightLegRef.current.position.z = 0;
 
-      const breath = Math.sin(idlePhase * 1.8) * 0.018;
+      const breath = Math.sin(idlePhase * 1.8) * 0.003;
       bodyRef.current.position.y = breath;
       bodyRef.current.rotation.x = 0;
       bodyRef.current.rotation.z = 0;
@@ -208,6 +208,10 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
             <sphereGeometry args={[0.024, 12, 12]} />
             <meshBasicMaterial color="#1a1a1a" />
           </mesh>
+          <mesh position={[0, -0.055, 0.205]} rotation={[0, 0, Math.PI]}>
+            <torusGeometry args={[0.052, 0.009, 8, 20, Math.PI]} />
+            <meshBasicMaterial color="#9b4f48" />
+          </mesh>
 
           {/* 볼의 따뜻한 홍조 */}
           <mesh position={[-0.12, 0.02, 0.17]}>
@@ -219,44 +223,15 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
             <meshBasicMaterial color="#ff9e9e" transparent opacity={0.65} />
           </mesh>
 
-          {/* 전통 갓 */}
+          {/* 흰색 겨울 비니 */}
           <group position={[0, 0.2, 0]}>
-            {/* 갓의 넓은 양태 */}
-            <mesh position={[0, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.45, 0.45, 0.02, 32]} />
-              <meshStandardMaterial
-                color="#121316"
-                roughness={0.8}
-                transparent
-                opacity={0.92}
-              />
+            <mesh position={[0, 0.035, 0]} castShadow>
+              <cylinderGeometry args={[0.205, 0.215, 0.09, 24]} />
+              <meshStandardMaterial color="#f7f7f2" roughness={1} />
             </mesh>
-
-            {/* 갓의 총모자 */}
-            <mesh position={[0, 0.14, 0]} castShadow>
-              <cylinderGeometry args={[0.18, 0.22, 0.26, 24]} />
-              <meshStandardMaterial
-                color="#16181d"
-                roughness={0.7}
-                transparent
-                opacity={0.94}
-              />
-            </mesh>
-
-            {/* 갓 꼭대기 정자 장식 */}
-            <mesh position={[0, 0.27, 0]}>
-              <sphereGeometry args={[0.03, 12, 12]} />
-              <meshStandardMaterial color="#4a4d56" roughness={0.5} />
-            </mesh>
-
-            {/* 양 볼을 따라 내려오는 갓끈 */}
-            <mesh position={[-0.17, -0.22, 0]}>
-              <cylinderGeometry args={[0.008, 0.008, 0.44, 8]} />
-              <meshBasicMaterial color="#18181c" />
-            </mesh>
-            <mesh position={[0.17, -0.22, 0]}>
-              <cylinderGeometry args={[0.008, 0.008, 0.44, 8]} />
-              <meshBasicMaterial color="#18181c" />
+            <mesh position={[0, 0.13, 0]} castShadow>
+              <sphereGeometry args={[0.205, 24, 18, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#ffffff" roughness={1} />
             </mesh>
           </group>
         </group>
@@ -264,34 +239,22 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* ============================================================ */}
         {/* 몸통과 한복 두루마기 */}
         {/* ============================================================ */}
-        {/* 흰색 안깃 동정 */}
+        {/* 겨울 패딩의 밝은 안쪽 목깃 */}
         <mesh position={[0, 1.34, 0.03]} rotation={[0.2, 0, 0]}>
           <boxGeometry args={[0.18, 0.07, 0.22]} />
-          <meshStandardMaterial color={palette.trim} roughness={0.5} />
+          <meshStandardMaterial color="#d8dadd" roughness={0.8} />
         </mesh>
 
-        {/* 저고리 윗부분 */}
-        <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.22, 0.26, 0.38, 16]} />
-          <meshStandardMaterial color={palette.robe} roughness={0.65} />
+        {/* 검정 패딩 몸통 */}
+        <mesh position={[0, 1.15, 0]} scale={[0.34, 0.43, 0.25]} castShadow receiveShadow>
+          <sphereGeometry args={[1, 24, 20]} />
+          <meshStandardMaterial color="#111317" roughness={0.82} />
         </mesh>
 
-        {/* 허리 전대와 옷고름 */}
-        <mesh position={[0, 0.94, 0]} castShadow>
-          <cylinderGeometry args={[0.265, 0.265, 0.08, 16]} />
-          <meshStandardMaterial color={palette.sash} roughness={0.5} />
-        </mesh>
-
-        {/* 옷고름 매듭 자락 */}
-        <mesh position={[0.08, 0.78, 0.25]} rotation={[0.08, 0, -0.15]}>
-          <boxGeometry args={[0.06, 0.26, 0.015]} />
-          <meshStandardMaterial color={palette.sash} roughness={0.5} />
-        </mesh>
-
-        {/* 두루마기 아랫자락 (자연스럽게 퍼지는 두루마기 자락) */}
+        {/* 패딩 밑단 */}
         <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.26, 0.32, 0.42, 16]} />
-          <meshStandardMaterial color={palette.robe} roughness={0.7} />
+          <cylinderGeometry args={[0.29, 0.33, 0.42, 16]} />
+          <meshStandardMaterial color="#111317" roughness={0.9} />
         </mesh>
 
         {/* ============================================================ */}
@@ -300,9 +263,9 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* 왼팔 */}
         <group ref={leftArmRef} position={[-0.3, 1.25, 0]}>
           {/* 어깨와 소매 */}
-          <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.085, 0.1, 0.36, 12]} />
-            <meshStandardMaterial color={palette.robe} roughness={0.65} />
+            <mesh position={[0, -0.18, 0]} castShadow>
+            <cylinderGeometry args={[0.105, 0.115, 0.36, 12]} />
+            <meshStandardMaterial color="#111317" roughness={0.82} />
           </mesh>
           {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
@@ -315,8 +278,8 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         <group ref={rightArmRef} position={[0.3, 1.25, 0]}>
           {/* 어깨와 소매 */}
           <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.085, 0.1, 0.36, 12]} />
-            <meshStandardMaterial color={palette.robe} roughness={0.65} />
+            <cylinderGeometry args={[0.105, 0.115, 0.36, 12]} />
+            <meshStandardMaterial color="#111317" roughness={0.82} />
           </mesh>
           {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
@@ -326,19 +289,19 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         </group>
 
         {/* ============================================================ */}
-        {/* 한복 바지와 버선, 신발 */}
+        {/* 겨울 바지와 방한화 */}
         {/* ============================================================ */}
         {/* 왼쪽 다리 */}
         <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
           {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
-            <meshStandardMaterial color="#dedede" roughness={0.8} />
+            <meshStandardMaterial color={palette.robe} roughness={0.9} />
           </mesh>
           {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
-            <boxGeometry args={[0.09, 0.08, 0.18]} />
-            <meshStandardMaterial color="#22252a" roughness={0.7} />
+            <boxGeometry args={[0.17, 0.11, 0.24]} />
+            <meshStandardMaterial color="#f1f3f5" roughness={0.82} />
           </mesh>
         </group>
 
@@ -347,12 +310,12 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
-            <meshStandardMaterial color="#dedede" roughness={0.8} />
+            <meshStandardMaterial color={palette.robe} roughness={0.9} />
           </mesh>
           {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
-            <boxGeometry args={[0.09, 0.08, 0.18]} />
-            <meshStandardMaterial color="#22252a" roughness={0.7} />
+            <boxGeometry args={[0.17, 0.11, 0.24]} />
+            <meshStandardMaterial color="#f1f3f5" roughness={0.82} />
           </mesh>
         </group>
       </group>

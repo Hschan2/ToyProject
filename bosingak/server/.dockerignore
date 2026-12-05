@@ -1,0 +1,5 @@
+node_modules
+dist
+.colyseus-cloud.json
+.devmode.json
+*.log

@@ -8,6 +8,7 @@ import { PlayerNameplate } from "./PlayerNameplate";
 import type { RemotePlayer as RemotePlayerType } from "../../../types";
 import { PlayerCandle } from "../PlayerCandle";
 import { useBellStore } from "../../../store/useBellStore";
+import { getTerrainHeight } from "../../../utils/terrainCollision";
 
 const PALETTE_OPTIONS: (keyof typeof DEFAULT_PALETTES)[] = [
   "emerald",
@@ -50,6 +51,7 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
 
     // 네트워크 목표 위치까지 부드럽게 보간
     pos.current.lerp(targetPos.current, dt * 10);
+    pos.current.y = getTerrainHeight(pos.current.x, pos.current.z, targetPos.current.y);
 
     // 회전을 부드럽게 보간
     let diff = targetRotationY.current - rotationY.current;

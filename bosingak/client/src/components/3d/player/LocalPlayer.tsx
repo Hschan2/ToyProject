@@ -51,32 +51,6 @@ export const LocalPlayer: React.FC = () => {
   }, []);
 
   // DAY 9: E 키로 줄을 잡거나 놓고 Escape 키로 줄을 놓는다.
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // 입력 필드에 내용을 입력 중이면 무시
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-
-      if (e.code === "KeyE") {
-        e.preventDefault();
-        const bellStore = useBellStore.getState();
-        if (bellStore.isHoldingRope) {
-          colyseusManager.releaseRope();
-        } else if (bellStore.nearbyRopeIndex !== null) {
-          colyseusManager.grabRope(bellStore.nearbyRopeIndex);
-        }
-      } else if (e.code === "Escape") {
-        const bellStore = useBellStore.getState();
-        if (bellStore.isHoldingRope) {
-          colyseusManager.releaseRope();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   useFrame(({ camera }, delta) => {
     if (!groupRef.current) return;
@@ -95,7 +69,7 @@ export const LocalPlayer: React.FC = () => {
       // -------------------------------------------------------------
       const rope = ROPE_CONFIGS[ropeIdx];
       pos.current.x = THREE.MathUtils.lerp(pos.current.x, rope.x, dt * 10);
-      pos.current.y = THREE.MathUtils.lerp(pos.current.y, rope.y, dt * 10);
+      pos.current.y = rope.y;
       pos.current.z = THREE.MathUtils.lerp(pos.current.z, rope.z, dt * 10);
 
       // 종 누각이 있는 북쪽(-Z 방향)을 바라본다. 회전값은 Math.PI다.
@@ -163,8 +137,7 @@ export const LocalPlayer: React.FC = () => {
       pos.current.z = resolved.z;
 
       // 지형 높이(계단 및 누각 상층)
-      const targetY = getTerrainHeight(pos.current.x, pos.current.z, pos.current.y);
-      pos.current.y = THREE.MathUtils.lerp(pos.current.y, targetY, dt * 18);
+      pos.current.y = getTerrainHeight(pos.current.x, pos.current.z, pos.current.y);
 
       // 속도 및 애니메이션 상태
       const currentSpeedSq = vel.current.x * vel.current.x + vel.current.z * vel.current.z;
