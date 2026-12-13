@@ -192,69 +192,81 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* ============================================================ */}
         {/* 머리와 갓 */}
         {/* ============================================================ */}
-        <group ref={headRef} position={[0, 1.48, 0]}>
+        <group ref={headRef} position={[0, 1.55, 0]}>
           {/* 양식화한 얼굴과 머리 */}
           <mesh position={[0, 0.05, 0]} castShadow>
-            <sphereGeometry args={[0.22, 20, 20]} />
-            <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
+            <sphereGeometry args={[0.34, 32, 28]} />
+            <meshStandardMaterial color="#f4c8a8" roughness={0.72} />
           </mesh>
 
           {/* 귀엽게 표현한 눈 */}
-          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[-0.07, 0.07, 0.19]}>
-            <sphereGeometry args={[0.024, 12, 12]} />
-            <meshBasicMaterial color="#1a1a1a" />
+          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[-0.13, 0.04, 0.284]}>
+            <sphereGeometry args={[0.075, 20, 20]} />
+            <meshStandardMaterial color="#483b38" roughness={0.25} />
           </mesh>
-          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[0.07, 0.07, 0.19]}>
-            <sphereGeometry args={[0.024, 12, 12]} />
-            <meshBasicMaterial color="#1a1a1a" />
+          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[0.13, 0.04, 0.284]}>
+            <sphereGeometry args={[0.075, 20, 20]} />
+            <meshStandardMaterial color="#483b38" roughness={0.25} />
           </mesh>
-          <mesh position={[0, -0.055, 0.205]} rotation={[0, 0, Math.PI]}>
-            <torusGeometry args={[0.052, 0.009, 8, 20, Math.PI]} />
-            <meshBasicMaterial color="#9b4f48" />
+          <mesh position={[0, -0.015, 0.34]}>
+            <sphereGeometry args={[0.045, 16, 12]} />
+            <meshStandardMaterial color="#d88968" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, -0.12, 0.322]} rotation={[0, 0, Math.PI]}>
+            <torusGeometry args={[0.07, 0.018, 10, 24, Math.PI]} />
+            <meshStandardMaterial color="#8f403b" />
           </mesh>
 
           {/* 볼의 따뜻한 홍조 */}
-          <mesh position={[-0.12, 0.02, 0.17]}>
-            <sphereGeometry args={[0.032, 12, 12]} />
-            <meshBasicMaterial color="#ff9e9e" transparent opacity={0.65} />
+          <mesh position={[-0.22, -0.09, 0.255]}>
+            <sphereGeometry args={[0.065, 16, 12]} />
+            <meshBasicMaterial color="#ef9285" transparent opacity={0.55} />
           </mesh>
-          <mesh position={[0.12, 0.02, 0.17]}>
-            <sphereGeometry args={[0.032, 12, 12]} />
-            <meshBasicMaterial color="#ff9e9e" transparent opacity={0.65} />
+          <mesh position={[0.22, -0.09, 0.255]}>
+            <sphereGeometry args={[0.065, 16, 12]} />
+            <meshBasicMaterial color="#ef9285" transparent opacity={0.55} />
           </mesh>
 
           {/* 흰색 겨울 비니 */}
-          <group position={[0, 0.2, 0]}>
-            <mesh position={[0, 0.035, 0]} castShadow>
-              <cylinderGeometry args={[0.205, 0.215, 0.09, 24]} />
-              <meshStandardMaterial color="#f7f7f2" roughness={1} />
+          <group position={[0, 0.12, 0]}>
+            <mesh position={[0, 0.03, 0]} castShadow>
+              <cylinderGeometry args={[0.31, 0.34, 0.16, 32]} />
+              <meshStandardMaterial color="#e8d9c5" roughness={1} />
             </mesh>
-            <mesh position={[0, 0.13, 0]} castShadow>
-              <sphereGeometry args={[0.205, 24, 18, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color="#ffffff" roughness={1} />
+            <mesh position={[0, 0.12, 0]} castShadow>
+              <sphereGeometry args={[0.31, 28, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#ded0bd" roughness={1} />
             </mesh>
+            <mesh position={[0, 0.42, 0]} castShadow><sphereGeometry args={[0.13, 16, 14]} /><meshStandardMaterial color="#e8d9c5" roughness={1} /></mesh>
+            {[-1, 1].map((side) => <group key={side} position={[side * 0.3, -0.23, 0]}><mesh><cylinderGeometry args={[0.045, 0.04, 0.38, 12]} /><meshStandardMaterial color="#e8d9c5" roughness={1} /></mesh><mesh position={[0, -0.22, 0]}><sphereGeometry args={[0.07, 12, 10]} /><meshStandardMaterial color="#e8d9c5" roughness={1} /></mesh></group>)}
           </group>
+          <mesh position={[0, 0.20, 0.18]} scale={[0.82, 0.28, 0.38]}><sphereGeometry args={[0.24, 20, 16]} /><meshStandardMaterial color="#a96f45" roughness={0.85} /></mesh>
         </group>
 
         {/* ============================================================ */}
         {/* 몸통과 한복 두루마기 */}
         {/* ============================================================ */}
         {/* 겨울 패딩의 밝은 안쪽 목깃 */}
-        <mesh position={[0, 1.34, 0.03]} rotation={[0.2, 0, 0]}>
-          <boxGeometry args={[0.18, 0.07, 0.22]} />
-          <meshStandardMaterial color="#d8dadd" roughness={0.8} />
+        <mesh position={[0, 1.35, 0.03]} rotation={[0.2, 0, 0]}>
+          <boxGeometry args={[0.3, 0.10, 0.30]} />
+          <meshStandardMaterial color="#b67c5b" roughness={0.95} />
         </mesh>
 
         {/* 검정 패딩 몸통 */}
-        <mesh position={[0, 1.15, 0]} scale={[0.34, 0.43, 0.25]} castShadow receiveShadow>
+        <mesh position={[0, 1.12, 0]} scale={[0.38, 0.44, 0.29]} castShadow receiveShadow>
           <sphereGeometry args={[1, 24, 20]} />
-          <meshStandardMaterial color="#111317" roughness={0.82} />
+          <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
         </mesh>
+
+        <mesh position={[0, 1.12, 0.27]} scale={[0.19, 0.28, 0.035]}><sphereGeometry args={[1, 16, 16]} /><meshStandardMaterial color="#b96f4d" roughness={1} /></mesh>
+        {[1.22, 1.10, 0.98].map((y) => <mesh key={y} position={[0, y, 0.31]}><sphereGeometry args={[0.025, 10, 10]} /><meshStandardMaterial color="#d4ad63" roughness={0.75} /></mesh>)}
+        <mesh position={[0, 1.39, 0.10]} scale={[0.34, 0.11, 0.30]}><sphereGeometry args={[1, 20, 16]} /><meshStandardMaterial color="#a95137" roughness={1} /></mesh>
+        <mesh position={[0.19, 1.17, 0.30]} rotation={[0, 0, -0.12]}><boxGeometry args={[0.12, 0.42, 0.09]} /><meshStandardMaterial color="#a95137" roughness={1} /></mesh>
 
         {/* 패딩 밑단 */}
         <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.29, 0.33, 0.42, 16]} />
-          <meshStandardMaterial color="#111317" roughness={0.9} />
+          <cylinderGeometry args={[0.31, 0.34, 0.42, 20]} />
+          <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
         </mesh>
 
         {/* ============================================================ */}
@@ -264,13 +276,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         <group ref={leftArmRef} position={[-0.3, 1.25, 0]}>
           {/* 어깨와 소매 */}
             <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.105, 0.115, 0.36, 12]} />
-            <meshStandardMaterial color="#111317" roughness={0.82} />
+            <cylinderGeometry args={[0.13, 0.14, 0.36, 16]} />
+            <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
           </mesh>
           {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
-            <sphereGeometry args={[0.055, 12, 12]} />
-            <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
+            <sphereGeometry args={[0.075, 16, 14]} />
+            <meshStandardMaterial color="#d9b99a" roughness={0.9} />
           </mesh>
         </group>
 
@@ -278,13 +290,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         <group ref={rightArmRef} position={[0.3, 1.25, 0]}>
           {/* 어깨와 소매 */}
           <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.105, 0.115, 0.36, 12]} />
-            <meshStandardMaterial color="#111317" roughness={0.82} />
+            <cylinderGeometry args={[0.13, 0.14, 0.36, 16]} />
+            <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
           </mesh>
           {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
-            <sphereGeometry args={[0.055, 12, 12]} />
-            <meshStandardMaterial color="#f7e2ce" roughness={0.6} />
+            <sphereGeometry args={[0.075, 16, 14]} />
+            <meshStandardMaterial color="#d9b99a" roughness={0.9} />
           </mesh>
         </group>
 
@@ -295,13 +307,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
           {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
-            <meshStandardMaterial color={palette.robe} roughness={0.9} />
+            <cylinderGeometry args={[0.11, 0.09, 0.36, 14]} />
+            <meshStandardMaterial color="#795334" roughness={1} />
           </mesh>
           {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
-            <boxGeometry args={[0.17, 0.11, 0.24]} />
-            <meshStandardMaterial color="#f1f3f5" roughness={0.82} />
+            <boxGeometry args={[0.20, 0.16, 0.28]} />
+            <meshStandardMaterial color="#b78655" roughness={0.9} />
           </mesh>
         </group>
 
@@ -309,13 +321,13 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         <group ref={rightLegRef} position={[0.14, 0.5, 0]}>
           {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.09, 0.08, 0.36, 12]} />
-            <meshStandardMaterial color={palette.robe} roughness={0.9} />
+            <cylinderGeometry args={[0.11, 0.09, 0.36, 14]} />
+            <meshStandardMaterial color="#795334" roughness={1} />
           </mesh>
           {/* 버선과 가죽신 */}
           <mesh position={[0, -0.42, 0.03]} castShadow>
-            <boxGeometry args={[0.17, 0.11, 0.24]} />
-            <meshStandardMaterial color="#f1f3f5" roughness={0.82} />
+            <boxGeometry args={[0.20, 0.16, 0.28]} />
+            <meshStandardMaterial color="#b78655" roughness={0.9} />
           </mesh>
         </group>
       </group>
