@@ -33,7 +33,7 @@ function createSignboardTexture(): THREE.CanvasTexture | null {
   ctx.font = "bold 64px 'Noto Serif KR', 'Batang', serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("普  信  閣", 256, 80);
+  ctx.fillText("보신각", 256, 80);
 
   const texture = new THREE.CanvasTexture(canvas);
   return texture;

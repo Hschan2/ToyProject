@@ -11,13 +11,13 @@ export const Lighting: React.FC<{ weather?: WeatherType; hour?: number }> = ({ w
   return (
     <group name="SceneLighting">
       {/* 1. 차가운 달빛을 기본으로 한 주변광 */}
-      <ambientLight color={daylight > 0.5 ? "#c8d9ee" : "#9bb8e0"} intensity={(daylight > 0.5 ? 1.05 : 2.6) * cloudFactor} />
+      <ambientLight color={daylight > 0.5 ? "#fff1d6" : "#9bb8e0"} intensity={(daylight > 0.5 ? 1.8 : 2.6) * cloudFactor} />
 
       {/* 2. 달 위치에서 비추며 그림자를 만드는 방향광 */}
       <directionalLight
         position={[28, 38, -32]}
         color={daylight > 0.5 ? "#ffe2ad" : "#a9c2e6"}
-        intensity={(daylight > 0.5 ? 1.4 : 2.8) * cloudFactor}
+        intensity={(daylight > 0.5 ? 2.4 : 2.8) * cloudFactor}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}

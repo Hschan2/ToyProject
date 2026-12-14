@@ -96,66 +96,41 @@ export const BellStrikerAndRopes: React.FC<BellStrikerAndRopesProps> = ({ isRing
       {/* ============================================================ */}
       {/* 2. 전통 타종용 밧줄 5개와 손잡이 */}
       {/* ============================================================ */}
-      {ROPE_CONFIGS.map((rope) => {
-        const isMyRope = isHoldingRope && currentRopeIndex === rope.id;
-        const occupant = occupiedRopes[rope.id];
-        const isOccupiedByOther = occupant !== null && !isMyRope;
-
-        // 당목 끝 [0, 0, 3.75]에서 각 손잡이 위치 [x, -1.1, z]까지 줄을 그림
+      {(() => {
         const start = new THREE.Vector3(0, 0, 3.75);
-        const end = new THREE.Vector3(rope.x, -1.1, rope.z);
-        const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-
-        // 잡고 있을 때 줄을 팽팽하게, 대기 중에는 현수선 모양으로 늘어뜨림
-        const sag = isMyRope || isOccupiedByOther ? -0.04 : -0.15;
-        mid.y += sag;
-
-        const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-        const ropeGeo = new THREE.TubeGeometry(curve, 16, 0.035, 8, false);
-
-        // 상태에 따라 바닥 고리 색상 변경
-        let ringColor = "#f5c542"; // 사용 가능한 줄은 금색으로 표시
-        let ringOpacity = 0.65;
-        if (isMyRope) {
-          ringColor = "#2dd4bf"; // 내가 잡은 줄은 밝은 청록색으로 표시
-          ringOpacity = 0.95;
-        } else if (isOccupiedByOther) {
-          ringColor = "#f43f5e"; // 다른 플레이어가 잡은 줄은 붉은색으로 표시
-          ringOpacity = 0.85;
-        }
+        const end = new THREE.Vector3(0, -1.1, 5.6);
+        const mid = new THREE.Vector3(0, -0.78, 4.68);
+        mid.y += isHoldingRope ? -0.04 : -0.15;
+        const sharedRope = new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([start, mid, end]), 24, 0.045, 8, false
+        );
 
         return (
-          <group key={`rope-${rope.id}`}>
-            {/* 매달린 줄 */}
-            <mesh geometry={ropeGeo} castShadow>
-              <meshStandardMaterial
-                color={isMyRope ? "#e5c07b" : "#d4b584"}
-                roughness={0.9}
-              />
+          <>
+            <mesh geometry={sharedRope} castShadow>
+              <meshStandardMaterial color="#d4b584" roughness={0.9} />
             </mesh>
+            {ROPE_CONFIGS.map((rope) => {
+              const isMySpot = isHoldingRope && currentRopeIndex === rope.id;
+              const occupant = occupiedRopes[rope.id];
+              const occupiedByOther = occupant !== null && !isMySpot;
+              const color = isMySpot ? "#2dd4bf" : occupiedByOther ? "#f43f5e" : "#f5c542";
 
-            {/* 밧줄의 가죽·나무 매듭 */}
-            <mesh position={[rope.x, -1.1, rope.z]} castShadow>
-              <cylinderGeometry args={[0.07, 0.07, 0.35, 12]} />
-              <meshStandardMaterial
-                color={isMyRope ? "#b45309" : "#8a4d28"}
-                roughness={0.7}
-              />
-            </mesh>
-
-            {/* 바닥의 줄 잡기 상호작용 영역 (DAY 9) */}
-            <mesh position={[rope.x, -1.17, rope.z]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.28, 0.42, 32]} />
-              <meshBasicMaterial
-                color={ringColor}
-                transparent
-                opacity={ringOpacity}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-          </group>
+              return (
+                <mesh key={rope.id} position={[rope.x, -1.17, rope.z]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[0.28, 0.42, 32]} />
+                  <meshBasicMaterial
+                    color={color}
+                    transparent
+                    opacity={isMySpot || occupiedByOther ? 0.9 : 0.45}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              );
+            })}
+          </>
         );
-      })}
+      })()}
     </group>
   );
 };

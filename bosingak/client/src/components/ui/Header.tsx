@@ -71,7 +71,7 @@ export const Header: React.FC = () => {
   return (
     <header className="bosingak-header">
       <div className="header-brand">
-        <h1 className="brand-title">보신각 普信閣</h1>
+        <h1 className="brand-title">보신각</h1>
         <span className="brand-subtitle">BOSINGAK · 온라인 소셜 힐링</span>
       </div>
 

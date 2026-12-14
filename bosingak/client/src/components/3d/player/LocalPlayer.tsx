@@ -73,7 +73,8 @@ export const LocalPlayer: React.FC = () => {
       pos.current.z = THREE.MathUtils.lerp(pos.current.z, rope.z, dt * 10);
 
       // 종 누각이 있는 북쪽(-Z 방향)을 바라본다. 회전값은 Math.PI다.
-      let diff = Math.PI - rotationY.current;
+      const targetRotation = rope.x < 0 ? Math.PI / 2 : rope.x > 0 ? -Math.PI / 2 : Math.PI;
+      let diff = targetRotation - rotationY.current;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
       rotationY.current += diff * Math.min(1, dt * 12);
