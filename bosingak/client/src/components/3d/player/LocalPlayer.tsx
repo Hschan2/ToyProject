@@ -220,7 +220,6 @@ export const LocalPlayer: React.FC = () => {
     <group ref={groupRef} name="LocalPlayer">
       <CharacterModel
         state={actionState}
-        prayerType={prayerType || ""}
         palette={DEFAULT_PALETTES.local}
         isLocal
       />

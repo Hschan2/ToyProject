@@ -2,14 +2,12 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { PlayerActionState } from "../../../types";
-import type { PrayerType } from "../../../types";
 import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 
 interface CharacterModelProps {
   state?: PlayerActionState | string;
   palette?: CharacterPalette;
   isLocal?: boolean;
-  prayerType?: PrayerType | "";
 }
 
 /**
@@ -20,8 +18,8 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
   state = "IDLE",
   palette = DEFAULT_PALETTES.local,
   isLocal = false,
-  prayerType = "",
 }) => {
+  void palette;
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
@@ -81,29 +79,22 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.position.z = 0;
 
       // 기도 종류에 따른 작은 자세 차이를 다른 플레이어도 볼 수 있게 한다.
-      const prayerPose = {
-        BUDDHIST: { x: -1.05, y: 0.34 },
-        PROTESTANT: { x: -0.82, y: 0.55 },
-        CATHOLIC: { x: -0.96, y: 0.44 },
-        EYES_CLOSED: { x: -0.9, y: 0.65 },
-        GENERAL: { x: -0.72, y: 0.62 },
-      }[prayerType || "GENERAL"];
-      leftArmRef.current.rotation.x = prayerPose.x;
-      leftArmRef.current.rotation.y = prayerPose.y;
-      leftArmRef.current.rotation.z = -0.2;
+      const poseBlend = 1 - Math.exp(-dt * 5);
+      leftArmRef.current.position.x = THREE.MathUtils.lerp(leftArmRef.current.position.x, -0.34, poseBlend);
+      rightArmRef.current.position.x = THREE.MathUtils.lerp(rightArmRef.current.position.x, 0.34, poseBlend);
+      leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, -0.9, poseBlend);
+      rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, -0.9, poseBlend);
+      leftArmRef.current.rotation.y = THREE.MathUtils.lerp(leftArmRef.current.rotation.y, 0.08, poseBlend);
+      rightArmRef.current.rotation.y = THREE.MathUtils.lerp(rightArmRef.current.rotation.y, -0.08, poseBlend);
+      leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, 0.12, poseBlend);
+      rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, -0.12, poseBlend);
 
-      rightArmRef.current.rotation.x = prayerPose.x;
-      rightArmRef.current.rotation.y = -prayerPose.y;
-      rightArmRef.current.rotation.z = 0.2;
-
-      // 상체와 머리가 차분하게 호흡하는 움직임
-      const breath = Math.sin(idlePhaseRef.current * 1.5) * 0.003;
-      bodyRef.current.position.y = breath;
-      bodyRef.current.rotation.x = 0.04;
+      const breathPhase = idlePhaseRef.current * 1.5;
+      bodyRef.current.position.y = Math.sin(breathPhase) * 0.006;
+      bodyRef.current.rotation.x = THREE.MathUtils.lerp(bodyRef.current.rotation.x, THREE.MathUtils.degToRad(15) + Math.sin(breathPhase) * 0.008, poseBlend);
       bodyRef.current.rotation.z = 0;
-
       if (headRef.current) {
-        headRef.current.rotation.x = 0.25; // 가볍게 고개를 숙인다.
+        headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, 0.12 + Math.sin(breathPhase - 0.5) * 0.015, poseBlend);
         headRef.current.rotation.y = 0;
       }
     } else if (state === "HOLDING_ROPE" || state === "RINGING") {
@@ -200,11 +191,11 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
           </mesh>
 
           {/* 귀엽게 표현한 눈 */}
-          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[-0.13, 0.04, 0.284]}>
+          <mesh position={[-0.13, 0.04, 0.284]}>
             <sphereGeometry args={[0.075, 20, 20]} />
             <meshStandardMaterial color="#483b38" roughness={0.25} />
           </mesh>
-          <mesh visible={state !== "PRAYING" || prayerType !== "EYES_CLOSED"} position={[0.13, 0.04, 0.284]}>
+          <mesh position={[0.13, 0.04, 0.284]}>
             <sphereGeometry args={[0.075, 20, 20]} />
             <meshStandardMaterial color="#483b38" roughness={0.25} />
           </mesh>
@@ -274,37 +265,26 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
         {/* ============================================================ */}
         {/* 왼팔 */}
         <group ref={leftArmRef} position={[-0.3, 1.25, 0]}>
-          {/* 어깨와 소매 */}
-            <mesh position={[0, -0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.13, 0.14, 0.36, 16]} />
-            <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
-          </mesh>
-          {/* 손 */}
-          <mesh position={[0, -0.38, 0]} castShadow>
-            <sphereGeometry args={[0.075, 16, 14]} />
-            <meshStandardMaterial color="#d9b99a" roughness={0.9} />
-          </mesh>
-        </group>
-
-        {/* 오른팔 */}
-        <group ref={rightArmRef} position={[0.3, 1.25, 0]}>
-          {/* 어깨와 소매 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.13, 0.14, 0.36, 16]} />
             <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
           </mesh>
-          {/* 손 */}
           <mesh position={[0, -0.38, 0]} castShadow>
             <sphereGeometry args={[0.075, 16, 14]} />
             <meshStandardMaterial color="#d9b99a" roughness={0.9} />
           </mesh>
         </group>
-
-        {/* ============================================================ */}
-        {/* 겨울 바지와 방한화 */}
-        {/* ============================================================ */}
-        {/* 왼쪽 다리 */}
-        <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
+        <group ref={rightArmRef} position={[0.3, 1.25, 0]}>
+          <mesh position={[0, -0.18, 0]} castShadow>
+            <cylinderGeometry args={[0.13, 0.14, 0.36, 16]} />
+            <meshStandardMaterial color="#e8d8bd" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, -0.38, 0]} castShadow>
+            <sphereGeometry args={[0.075, 16, 14]} />
+            <meshStandardMaterial color="#d9b99a" roughness={0.9} />
+          </mesh>
+        </group>
+      <group ref={leftLegRef} position={[-0.14, 0.5, 0]}>
           {/* 바지 */}
           <mesh position={[0, -0.18, 0]} castShadow>
             <cylinderGeometry args={[0.11, 0.09, 0.36, 14]} />
