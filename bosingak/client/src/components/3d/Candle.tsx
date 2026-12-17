@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from "react";
+import React, { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -23,10 +23,14 @@ export const Candle: React.FC<CandleProps> = ({
 }) => {
   const flameRef = useRef<THREE.Mesh>(null);
   const lightRef = useRef<THREE.PointLight>(null);
-  const timeRef = useRef(Math.random() * 100); // 촛불마다 다른 애니메이션 위상을 적용한다.
+  const timeRef = useRef(0);
+  const noiseSeedRef = useRef(0);
 
-  // 촛불마다 다른 흔들림을 만들기 위한 시드
-  const noiseSeed = useMemo(() => Math.random() * 1000, []);
+  // 촛불마다 다른 애니메이션 위상과 흔들림 시드를 마운트 시점에 초기화한다.
+  useEffect(() => {
+    timeRef.current = Math.random() * 100;
+    noiseSeedRef.current = Math.random() * 1000;
+  }, []);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -36,6 +40,7 @@ export const Candle: React.FC<CandleProps> = ({
     if (!flameRef.current || !lightRef.current) return;
 
     // 자연스러운 흔들림을 위한 단순화된 노이즈
+    const noiseSeed = noiseSeedRef.current;
     const baseFlicker = Math.sin(t * 8.3 + noiseSeed) * 0.5 +
       Math.sin(t * 13.7 + noiseSeed * 0.5) * 0.3 +
       Math.sin(t * 21.1 + noiseSeed * 0.3) * 0.2;

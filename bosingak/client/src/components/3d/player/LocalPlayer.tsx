@@ -11,7 +11,6 @@ import { usePrayerStore } from "../../../store/usePrayerStore";
 import { CharacterModel } from "./CharacterModel";
 import { DEFAULT_PALETTES } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
-import { PlayerCandle } from "../PlayerCandle";
 import { useCandleStore } from "../../../store/useCandleStore";
 import { localPlayerState } from "./localPlayerState";
 import type { PlayerActionState } from "../../../types";
@@ -222,13 +221,14 @@ export const LocalPlayer: React.FC = () => {
         state={actionState}
         palette={DEFAULT_PALETTES.local}
         isLocal
+        hasCandle={hasCandle}
+        isBellRinging={isBellRinging}
       />
       <PlayerNameplate
         nickname={nickname || "관람객"}
         state={actionState}
         isLocal
       />
-      {hasCandle && <PlayerCandle isRinging={isBellRinging} />}
     </group>
   );
 };

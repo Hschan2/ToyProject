@@ -6,7 +6,6 @@ import { CharacterModel } from "./CharacterModel";
 import { DEFAULT_PALETTES, type CharacterPalette } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
 import type { RemotePlayer as RemotePlayerType } from "../../../types";
-import { PlayerCandle } from "../PlayerCandle";
 import { useBellStore } from "../../../store/useBellStore";
 import { getTerrainHeight } from "../../../utils/terrainCollision";
 
@@ -72,13 +71,14 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
         state={displayState}
         palette={palette}
         isLocal={false}
+        hasCandle={player.hasCandle}
+        isBellRinging={isBellRinging}
       />
       <PlayerNameplate
         nickname={player.nickname}
         state={displayState}
         isLocal={false}
       />
-      {player.hasCandle && <PlayerCandle isRinging={isBellRinging} />}
     </group>
   );
 };

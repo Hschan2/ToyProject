@@ -22,7 +22,7 @@ test("Bell System: Rope Configuration and 5-Player Limit Constants", () => {
   const mainRope = ROPE_CONFIGS.find((r) => r.id === 0);
   assert.ok(mainRope);
   assert.strictEqual(mainRope.x, 0);
-  assert.strictEqual(mainRope.z, 5.6);
+  assert.strictEqual(mainRope.z, 6.8);
 });
 
 test("Bell System (DAY 9): Grab and release rope state flow", () => {

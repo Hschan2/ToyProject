@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -82,18 +82,17 @@ const CameraController: React.FC = () => {
 export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = false }) => {
   const weather = useNetworkStore((state) => state.weather);
   const weatherTimezone = useNetworkStore((state) => state.weatherTimezone);
-  const getLocationHour = useCallback(() => {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: weatherTimezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const hour = useMemo(() => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: weatherTimezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(nowMs));
     const hourPart = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
     const minutePart = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
     return hourPart + minutePart / 60;
-  }, [weatherTimezone]);
-  const [hour, setHour] = useState(() => getLocationHour());
-  useEffect(() => {
-    setHour(getLocationHour());
-    const timer = window.setInterval(() => setHour(getLocationHour()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [getLocationHour]);
+  }, [weatherTimezone, nowMs]);
   return (
     <Canvas
       shadows

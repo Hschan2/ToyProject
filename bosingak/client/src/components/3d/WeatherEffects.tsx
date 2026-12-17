@@ -3,16 +3,23 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WeatherType } from "../../types";
 
+/** 렌더링 순수성을 유지하면서 초기 입자 좌표를 생성하는 결정적 난수 함수다. */
+function seededUnit(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 /** 강수 입자를 한 번의 렌더링 호출로 그려 성능 부담을 줄인다. */
 export const WeatherEffects: React.FC<{ weather: WeatherType }> = ({ weather }) => {
   const pointsRef = useRef<THREE.Points>(null);
   const geometry = useMemo(() => {
     const count = weather === "RAIN" ? 900 : 420;
+    const seedOffset = weather === "RAIN" ? 0 : 10000;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 76;
-      positions[i * 3 + 1] = Math.random() * 34 + 1;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 76;
+      positions[i * 3] = (seededUnit(seedOffset + i * 3) - 0.5) * 76;
+      positions[i * 3 + 1] = seededUnit(seedOffset + i * 3 + 1) * 34 + 1;
+      positions[i * 3 + 2] = (seededUnit(seedOffset + i * 3 + 2) - 0.5) * 76;
     }
     const result = new THREE.BufferGeometry();
     result.setAttribute("position", new THREE.BufferAttribute(positions, 3));
