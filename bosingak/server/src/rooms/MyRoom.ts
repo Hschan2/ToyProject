@@ -4,19 +4,24 @@ import { stepEntity } from "../shared/movement.js";
 import {
   TICK_RATE,
   ARENA_WIDTH,
-  ARENA_HEIGHT,
   MAX_ROOM_CLIENTS,
   WORLD_BOUNDS,
   PLAYER_STATES,
+  VALID_PLAYER_STATES,
+  PRAYER_TYPES,
   VALID_PRAYER_TYPES,
   MAX_ROPES,
   ROPE_CONFIGS,
   REQUIRED_SWINGS_TO_STRIKE,
   TIMING_CONFIG,
+  BELL_STRIKE_AUTO_RELEASE_MS,
+  WEATHER_REFRESH_INTERVAL_MS,
+  RECONNECT_GRACE_SECONDS,
   type TimingQuality,
 } from "../shared/constants.js";
 import { evaluateServerTimingWithTolerance } from "../shared/bellTiming.js";
 import { sanitizeNickname, clampCoordinate } from "../shared/security.js";
+import { fetchSeoulWeather } from "./weatherService.js";
 
 interface JoinOptions {
   nickname?: string;
@@ -72,24 +77,28 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   private collectTimer: Delayed | null = null;
   private autoReleaseTimer: Delayed | null = null;
   private weatherTimer: Delayed | null = null;
+  private serverTimeTimer: Delayed | null = null;
+  private weatherAbortController: AbortController | null = null;
+  private isDisposed = false;
 
   private async refreshWeather() {
+    this.weatherAbortController?.abort();
+    const controller = new AbortController();
+    this.weatherAbortController = controller;
+
     try {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=weather_code&timezone=Asia%2FSeoul";
-      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) throw new Error(`Open-Meteo returned ${response.status}`);
-      const payload = await response.json() as { current?: { weather_code?: unknown } };
-      const code = payload.current?.weather_code;
-      if (typeof code !== "number" || !Number.isFinite(code)) throw new Error("Missing weather code");
-      const weather = code >= 71 && code <= 77 || code === 85 || code === 86 ? "SNOW"
-        : code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95 && code <= 99 ? "RAIN"
-        : code === 1 || code === 2 || code === 3 || code === 45 || code === 48 ? "CLOUDY"
-        : "CLEAR";
+      const weather = await fetchSeoulWeather(controller.signal);
+      if (this.isDisposed || controller.signal.aborted) return;
       this.state.weather = weather;
       this.state.weatherUpdatedAt = Date.now();
     } catch (error) {
+      if (this.isDisposed || controller.signal.aborted) return;
       // 마지막으로 확인한 값을 유지한다. 새 방은 CLEAR 상태에서 시작한다.
       console.warn("[MyRoom] Weather refresh failed; keeping last known weather:", error);
+    } finally {
+      if (this.weatherAbortController === controller) {
+        this.weatherAbortController = null;
+      }
     }
   }
 
@@ -116,6 +125,57 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     }
     holders.sort((a, b) => a.player.ropeIndex - b.player.ropeIndex);
     return holders;
+  }
+
+  private getOccupiedRopesMap(): Map<number, string> {
+    const occupied = new Map<number, string>();
+    for (const { sessionId, player } of this.getRopeHolders()) {
+      occupied.set(player.ropeIndex, sessionId);
+    }
+    return occupied;
+  }
+
+  private haveAllParticipantsSubmitted(): boolean {
+    if (this.roundParticipants.size === 0) return false;
+    for (const id of this.roundParticipants) {
+      if (!this.roundSubmissions.has(id)) return false;
+    }
+    return true;
+  }
+
+  private clearPrayer(player: Player): void {
+    if (player.state === PLAYER_STATES.PRAYING) {
+      player.state = PLAYER_STATES.IDLE;
+    }
+    player.prayerType = "";
+  }
+
+  private setPlayerState(player: Player, state: string): boolean {
+    if (!VALID_PLAYER_STATES.has(state) || state === PLAYER_STATES.HOLDING_ROPE || state === PLAYER_STATES.RINGING) {
+      return false;
+    }
+    if (state === PLAYER_STATES.PRAYING && player.hasCandle) return false;
+
+    player.state = state;
+    if (state !== PLAYER_STATES.PRAYING) player.prayerType = "";
+    return true;
+  }
+
+  private handleHolderRemoved() {
+    const remaining = this.getRopeHolders();
+    if (remaining.length === 0) {
+      this.startNewCoopRound(false);
+      return;
+    }
+    if (!this.roundActive) return;
+
+    if (this.roundParticipants.size === 0) {
+      this.startNewCoopRound(true);
+    } else if (this.haveAllParticipantsSubmitted()) {
+      this.resolveCoopRound(false);
+    } else {
+      this.broadcast("coop_round_state", this.buildCoopRoundPayload());
+    }
   }
 
   private buildCoopRoundPayload() {
@@ -239,7 +299,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
           this.state.swingStep = 0;
           this.isBellStriking = false;
           this.startNewCoopRound(false);
-        }, 1800);
+        }, BELL_STRIKE_AUTO_RELEASE_MS);
       } else {
         this.startNewCoopRound(true);
       }
@@ -256,7 +316,8 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     }
   }
 
-  onCreate(options: unknown) {
+  onCreate(_options: unknown) {
+    this.isDisposed = false;
     this.state.weather = "CLEAR";
     this.state.weatherUpdatedAt = 0;
     this.state.bellRungCount = 0;
@@ -264,16 +325,27 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     this.state.coopRoundId = 0;
     this.state.serverTime = Date.now();
     void this.refreshWeather();
-    this.weatherTimer = this.clock.setInterval(() => void this.refreshWeather(), 10 * 60 * 1000);
+    this.weatherTimer = this.clock.setInterval((): void => {
+      void this.refreshWeather();
+    }, WEATHER_REFRESH_INTERVAL_MS);
 
-    this.setFixedTimestep((ctx) => this.step(ctx), TICK_RATE);
+    this.setFixedTimestep((ctx): void => this.step(ctx), TICK_RATE);
 
     // 보안 범위 제한을 적용해 3D 위치 동기화 메시지 등록
     this.onMessage("update_position", (client, message: UpdatePositionMessage) => {
+      if (!message || typeof message !== "object") return;
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
 
       try {
+        // 줄을 잡고 있거나 타종 중일 때는 서버가 위치·상태의 기준이 된다.
+        if (player.isHoldingRope || this.isBellStriking) {
+          if (typeof message.rotationY === "number" && Number.isFinite(message.rotationY)) {
+            if (message.rotationY !== player.rotationY) player.rotationY = message.rotationY;
+          }
+          return;
+        }
+
         if (typeof message.x === "number") {
           const next = clampCoordinate(message.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX, player.x);
           if (next !== player.x) player.x = next;
@@ -289,8 +361,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         if (typeof message.rotationY === "number" && Number.isFinite(message.rotationY)) {
           if (message.rotationY !== player.rotationY) player.rotationY = message.rotationY;
         }
-        if (typeof message.state === "string" && message.state in PLAYER_STATES) {
-          if (player.state !== message.state) player.state = message.state;
+        if (typeof message.state === "string" && this.setPlayerState(player, message.state)) {
           if (message.state === PLAYER_STATES.PRAYING) {
             if (typeof message.prayerType === "string" && VALID_PRAYER_TYPES.has(message.prayerType)) {
               if (player.prayerType !== message.prayerType) player.prayerType = message.prayerType;
@@ -315,14 +386,9 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     // 상태 변경 메시지 등록(예: PRAYING, IDLE)
     this.onMessage("set_state", (client, newState: unknown) => {
       const player = this.state.players.get(client.sessionId);
-      if (!player) return;
+      if (!player || player.isHoldingRope || this.isBellStriking) return;
 
-      if (typeof newState === "string" && newState in PLAYER_STATES) {
-        player.state = newState;
-        if (newState !== PLAYER_STATES.PRAYING) {
-          player.prayerType = "";
-        }
-      }
+      if (typeof newState === "string") this.setPlayerState(player, newState);
     });
 
     // 13일 차: 기도 시작 및 종료 동작
@@ -331,7 +397,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       if (!player || player.isHoldingRope || player.hasCandle) return;
 
       const requested = typeof message?.prayerType === "string" ? message.prayerType : "";
-      const prayerType = VALID_PRAYER_TYPES.has(requested) ? requested : "GENERAL";
+      const prayerType = VALID_PRAYER_TYPES.has(requested) ? requested : PRAYER_TYPES.GENERAL;
 
       player.state = PLAYER_STATES.PRAYING;
       player.prayerType = prayerType;
@@ -346,11 +412,9 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     this.onMessage("stop_prayer", (client) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
+      if (player.state !== PLAYER_STATES.PRAYING && player.prayerType === "") return;
 
-      if (player.state === PLAYER_STATES.PRAYING) {
-        player.state = PLAYER_STATES.IDLE;
-      }
-      player.prayerType = "";
+      this.clearPrayer(player);
 
       this.broadcast("player_prayer_changed", {
         sessionId: client.sessionId,
@@ -367,8 +431,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
 
       player.hasCandle = message.hasCandle;
       if (message.hasCandle && player.state === PLAYER_STATES.PRAYING) {
-        player.state = PLAYER_STATES.IDLE;
-        player.prayerType = "";
+        this.clearPrayer(player);
         this.broadcast("player_prayer_changed", {
           sessionId: client.sessionId,
           state: PLAYER_STATES.IDLE,
@@ -400,12 +463,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       }
 
       // 점유 중인 줄 확인
-      const occupiedRopes = new Map<number, string>();
-      for (const [sId, p] of this.state.players) {
-        if (p.isHoldingRope && p.ropeIndex >= 0 && p.ropeIndex < MAX_ROPES) {
-          occupiedRopes.set(p.ropeIndex, sId);
-        }
-      }
+      const occupiedRopes = this.getOccupiedRopesMap();
 
       // 최대 5명 제한 적용
       if (occupiedRopes.size >= MAX_ROPES) {
@@ -416,7 +474,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         return;
       }
 
-      let targetIndex = typeof message?.ropeIndex === "number" ? message.ropeIndex : -1;
+      let targetIndex = Number.isInteger(message?.ropeIndex) ? (message!.ropeIndex as number) : -1;
       if (targetIndex < 0 || targetIndex >= MAX_ROPES || occupiedRopes.has(targetIndex)) {
         // 첫 번째 빈 줄 찾기(0부터 4까지 순서대로)
         for (let i = 0; i < MAX_ROPES; i++) {
@@ -488,23 +546,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         ropeIndex: prevIndex,
       });
 
-      const remaining = this.getRopeHolders();
-      if (remaining.length === 0) {
-        this.startNewCoopRound(false);
-      } else if (this.roundActive) {
-        if (this.roundParticipants.size === 0) {
-          this.startNewCoopRound(true);
-        } else {
-          const allSubmitted = Array.from(this.roundParticipants).every((id) =>
-            this.roundSubmissions.has(id)
-          );
-          if (allSubmitted) {
-            this.resolveCoopRound(false);
-          } else {
-            this.broadcast("coop_round_state", this.buildCoopRoundPayload());
-          }
-        }
-      }
+      this.handleHolderRemoved();
     });
 
     // DAY 10~12: 협동 종 치기의 타이밍 및 반동 입력
@@ -534,7 +576,12 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         let quality: TimingQuality;
         let needlePos = 0.5;
 
-        if (typeof message?.needlePos === "number") {
+        if (
+          typeof message?.needlePos === "number" &&
+          Number.isFinite(message.needlePos) &&
+          message.needlePos >= 0 &&
+          message.needlePos <= 1
+        ) {
           const evaluated = evaluateServerTimingWithTolerance(
             Date.now(),
             this.cycleStartTime,
@@ -568,11 +615,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
           totalParticipants: this.roundParticipants.size,
         });
 
-        const allSubmitted = Array.from(this.roundParticipants).every((id) =>
-          this.roundSubmissions.has(id)
-        );
-
-        if (allSubmitted) {
+        if (this.haveAllParticipantsSubmitted()) {
           this.resolveCoopRound(false);
         } else if (!this.collectTimer) {
           this.collectTimer = this.clock.setTimeout(() => {
@@ -583,7 +626,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     );
 
     // 날씨 및 서버 시간 갱신용 주기 타이머
-    this.clock.setInterval(() => {
+    this.serverTimeTimer = this.clock.setInterval(() => {
       this.state.serverTime = Date.now();
     }, 1000);
   }
@@ -618,7 +661,7 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
     client.send("coop_round_state", this.buildCoopRoundPayload());
   }
 
-  onLeave(client: Client, code: CloseCode) {
+  onLeave(client: Client, _code: CloseCode) {
     const player = this.state.players.get(client.sessionId);
     const wasHolding = Boolean(player && player.isHoldingRope);
     const prevRopeIndex = player ? player.ropeIndex : -1;
@@ -634,28 +677,24 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
         ropeIndex: prevRopeIndex,
       });
 
-      const remaining = this.getRopeHolders();
-      if (remaining.length === 0) {
-        this.startNewCoopRound(false);
-      } else if (this.roundActive) {
-        const allSubmitted =
-          this.roundParticipants.size > 0 &&
-          Array.from(this.roundParticipants).every((id) => this.roundSubmissions.has(id));
-        if (allSubmitted) {
-          this.resolveCoopRound(false);
-        } else if (this.roundParticipants.size === 0) {
-          this.startNewCoopRound(true);
-        } else {
-          this.broadcast("coop_round_state", this.buildCoopRoundPayload());
-        }
-      }
+      this.handleHolderRemoved();
     }
   }
 
   onDispose() {
+    this.isDisposed = true;
+    this.weatherAbortController?.abort();
+    this.weatherAbortController = null;
     this.clearCollectTimer();
     this.clearAutoReleaseTimer();
-    if (this.weatherTimer) this.weatherTimer.clear();
+    if (this.weatherTimer) {
+      this.weatherTimer.clear();
+      this.weatherTimer = null;
+    }
+    if (this.serverTimeTimer) {
+      this.serverTimeTimer.clear();
+      this.serverTimeTimer = null;
+    }
   }
 
   /**
@@ -673,11 +712,11 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
   }
 
   onDrop(client: Client, code: CloseCode) {
-    console.info(`[MyRoom] Client ${client.sessionId} dropped (code ${code}); holding seat for 30 seconds.`);
-    this.allowReconnection(client, 30).catch(() => {});
+    console.info(`[MyRoom] Client ${client.sessionId} dropped (code ${code}); holding seat for ${RECONNECT_GRACE_SECONDS} seconds.`);
+    this.allowReconnection(client, RECONNECT_GRACE_SECONDS).catch(() => {});
   }
 
   onReconnect(client: Client) {
-    // 재접속 완료
+    client.send("coop_round_state", this.buildCoopRoundPayload());
   }
 }

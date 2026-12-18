@@ -34,6 +34,18 @@ export const PLAYER_STATES = {
 
 export type PlayerStateKey = keyof typeof PLAYER_STATES;
 
+export const VALID_PLAYER_STATES = new Set<string>(Object.values(PLAYER_STATES));
+
+export type WeatherType = "CLEAR" | "CLOUDY" | "RAIN" | "SNOW";
+
+export const VALID_WEATHER_TYPES = new Set<string>(["CLEAR", "CLOUDY", "RAIN", "SNOW"]);
+
+export const DEFAULT_NICKNAME_PREFIX = "관람객";
+export const MAX_NICKNAME_LENGTH = 12;
+export const BELL_STRIKE_AUTO_RELEASE_MS = 1800;
+export const WEATHER_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+export const RECONNECT_GRACE_SECONDS = 30;
+
 /** 기도 방식(13일 차) */
 export const PRAYER_TYPES = {
   NONE: "",
@@ -73,6 +85,8 @@ export const TIMING_CONFIG = {
   /** GOOD 판정 범위 [0.28, 0.72] */
   goodMin: 0.28,
   goodMax: 0.72,
+  /** GOOD 판정 서버 지연 여유 오차 */
+  goodGrace: 0.04,
   /** 서버 판정에 허용하는 네트워크 지연 오차(0~1 정규화 위치 차이) */
   networkTolerance: 0.14,
   /** 첫 참여자가 스페이스바를 누른 뒤 협동 입력을 모으는 제한 시간(밀리초) */

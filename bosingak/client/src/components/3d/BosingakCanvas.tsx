@@ -29,21 +29,24 @@ const CameraController: React.FC = () => {
   const cameraMode = useUIStore((state) => state.cameraMode);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const prevPlayerPos = useRef(new THREE.Vector3().copy(localPlayerState.position));
+  const targetLookAt = useRef(new THREE.Vector3());
+  const targetPosition = useRef(new THREE.Vector3());
+  const moveDelta = useRef(new THREE.Vector3());
 
   useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.1);
 
     if (cameraMode === "PLAYER") {
       const playerPos = localPlayerState.position;
-      const targetLookAt = new THREE.Vector3(playerPos.x, playerPos.y + 1.35, playerPos.z);
+      targetLookAt.current.set(playerPos.x, playerPos.y + 1.35, playerPos.z);
 
       if (controlsRef.current) {
         // 플레이어 이동에 맞춰 카메라를 이동해 회전 각도와 거리를 부드럽게 유지
-        const moveDelta = new THREE.Vector3().subVectors(playerPos, prevPlayerPos.current);
-        camera.position.add(moveDelta);
+        moveDelta.current.subVectors(playerPos, prevPlayerPos.current);
+        camera.position.add(moveDelta.current);
         prevPlayerPos.current.copy(playerPos);
 
-        controlsRef.current.target.lerp(targetLookAt, dt * 12);
+        controlsRef.current.target.lerp(targetLookAt.current, dt * 12);
         controlsRef.current.update();
       }
     } else {
@@ -51,12 +54,12 @@ const CameraController: React.FC = () => {
       if (!preset) return;
 
       // 목표 위치까지 부드럽게 보간
-      const targetPos = new THREE.Vector3(...preset.position);
-      camera.position.lerp(targetPos, dt * 3.5);
+      targetPosition.current.set(...preset.position);
+      camera.position.lerp(targetPosition.current, dt * 3.5);
 
       if (controlsRef.current) {
-        const targetLookAt = new THREE.Vector3(...preset.target);
-        controlsRef.current.target.lerp(targetLookAt, dt * 3.5);
+        targetLookAt.current.set(...preset.target);
+        controlsRef.current.target.lerp(targetLookAt.current, dt * 3.5);
         controlsRef.current.update();
       }
 

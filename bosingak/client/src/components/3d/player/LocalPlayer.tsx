@@ -26,6 +26,10 @@ export const LocalPlayer: React.FC = () => {
   // 프레임 간 유지되는 위치, 속도, 회전 벡터
   const pos = useRef(new THREE.Vector3(...PLAYER_CONFIG.spawnPosition));
   const vel = useRef(new THREE.Vector3(0, 0, 0));
+  const cameraDirection = useRef(new THREE.Vector3());
+  const cameraRight = useRef(new THREE.Vector3());
+  const desiredDirection = useRef(new THREE.Vector3());
+  const targetVelocity = useRef(new THREE.Vector3());
   const rotationY = useRef(Math.PI); // 북쪽의 종 누각을 바라본다.
   const playerActionState = useRef<PlayerActionState>("IDLE");
   const [actionState, setActionState] = useState<PlayerActionState>("IDLE");
@@ -103,28 +107,29 @@ export const LocalPlayer: React.FC = () => {
       // 이동 계산
       if (hasInput) {
         // 카메라 방향 기준으로 이동 계산
-        const camDir = new THREE.Vector3();
+        const camDir = cameraDirection.current;
         camera.getWorldDirection(camDir);
         camDir.y = 0;
         camDir.normalize();
 
-        const camRight = new THREE.Vector3();
-        camRight.crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
+        const camRight = cameraRight.current;
+        camRight.crossVectors(camDir, THREE.Object3D.DEFAULT_UP).normalize();
 
         // 월드 좌표계 기준 목표 방향 벡터
-        const desiredDir = new THREE.Vector3()
+        const desiredDir = desiredDirection.current
+          .set(0, 0, 0)
           .addScaledVector(camDir, inputForward)
           .addScaledVector(camRight, inputRight)
           .normalize();
 
         const speed = keys.sprint ? PLAYER_CONFIG.sprintSpeed : PLAYER_CONFIG.walkSpeed;
-        const targetVel = desiredDir.multiplyScalar(speed);
+        const targetVel = targetVelocity.current.copy(desiredDir).multiplyScalar(speed);
 
         // 부드러운 가속
         vel.current.lerp(targetVel, dt * 14);
       } else {
         // 부드러운 감속 및 마찰 감쇠
-        vel.current.lerp(new THREE.Vector3(0, 0, 0), dt * 16);
+        vel.current.lerp(targetVelocity.current.set(0, 0, 0), dt * 16);
       }
 
       // 물리 속도를 사용해 위치 갱신

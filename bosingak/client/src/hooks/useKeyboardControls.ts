@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export interface KeyboardState {
   forward: boolean;
@@ -8,6 +8,20 @@ export interface KeyboardState {
   sprint: boolean;
   jump: boolean;
 }
+
+const KEY_ACTIONS: Record<string, keyof KeyboardState> = {
+  KeyW: "forward",
+  ArrowUp: "forward",
+  KeyS: "backward",
+  ArrowDown: "backward",
+  KeyA: "left",
+  ArrowLeft: "left",
+  KeyD: "right",
+  ArrowRight: "right",
+  ShiftLeft: "sprint",
+  ShiftRight: "sprint",
+  Space: "jump",
+};
 
 export function useKeyboardControls(): React.RefObject<KeyboardState> {
   const keysRef = useRef<KeyboardState>({
@@ -19,129 +33,38 @@ export function useKeyboardControls(): React.RefObject<KeyboardState> {
     jump: false,
   });
 
-  const [, setTrigger] = useState(0);
-
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // 입력 필드에 입력 중인 키 이벤트 무시
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
       ) {
         return;
       }
 
-      let updated = false;
-      const k = keysRef.current;
-
-      switch (e.code) {
-        case "KeyW":
-        case "ArrowUp":
-          if (!k.forward) {
-            k.forward = true;
-            updated = true;
-          }
-          break;
-        case "KeyS":
-        case "ArrowDown":
-          if (!k.backward) {
-            k.backward = true;
-            updated = true;
-          }
-          break;
-        case "KeyA":
-        case "ArrowLeft":
-          if (!k.left) {
-            k.left = true;
-            updated = true;
-          }
-          break;
-        case "KeyD":
-        case "ArrowRight":
-          if (!k.right) {
-            k.right = true;
-            updated = true;
-          }
-          break;
-        case "ShiftLeft":
-        case "ShiftRight":
-          if (!k.sprint) {
-            k.sprint = true;
-            updated = true;
-          }
-          break;
-        case "Space":
-          if (!k.jump) {
-            k.jump = true;
-            updated = true;
-          }
-          break;
-      }
-
-      if (updated) {
-        setTrigger((prev) => prev + 1);
-      }
+      const action = KEY_ACTIONS[event.code];
+      if (action) keysRef.current[action] = true;
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => {
-      let updated = false;
-      const k = keysRef.current;
+    const handleKeyUp = (event: KeyboardEvent) => {
+      const action = KEY_ACTIONS[event.code];
+      if (action) keysRef.current[action] = false;
+    };
 
-      switch (e.code) {
-        case "KeyW":
-        case "ArrowUp":
-          if (k.forward) {
-            k.forward = false;
-            updated = true;
-          }
-          break;
-        case "KeyS":
-        case "ArrowDown":
-          if (k.backward) {
-            k.backward = false;
-            updated = true;
-          }
-          break;
-        case "KeyA":
-        case "ArrowLeft":
-          if (k.left) {
-            k.left = false;
-            updated = true;
-          }
-          break;
-        case "KeyD":
-        case "ArrowRight":
-          if (k.right) {
-            k.right = false;
-            updated = true;
-          }
-          break;
-        case "ShiftLeft":
-        case "ShiftRight":
-          if (k.sprint) {
-            k.sprint = false;
-            updated = true;
-          }
-          break;
-        case "Space":
-          if (k.jump) {
-            k.jump = false;
-            updated = true;
-          }
-          break;
-      }
-
-      if (updated) {
-        setTrigger((prev) => prev + 1);
+    const clearKeys = () => {
+      for (const action of Object.keys(keysRef.current) as (keyof KeyboardState)[]) {
+        keysRef.current[action] = false;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", clearKeys);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", clearKeys);
     };
   }, []);
 

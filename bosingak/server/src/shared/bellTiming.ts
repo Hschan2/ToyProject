@@ -93,10 +93,9 @@ export function evaluateServerTimingWithTolerance(
     return { quality: baseQuality, needlePos: serverPos };
   }
 
-  const grace = 0.04;
   if (
-    serverPos >= TIMING_CONFIG.goodMin - grace &&
-    serverPos <= TIMING_CONFIG.goodMax + grace
+    serverPos >= TIMING_CONFIG.goodMin - TIMING_CONFIG.goodGrace &&
+    serverPos <= TIMING_CONFIG.goodMax + TIMING_CONFIG.goodGrace
   ) {
     return { quality: "GOOD", needlePos: serverPos };
   }
