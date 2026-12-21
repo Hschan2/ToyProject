@@ -7,6 +7,8 @@ interface NetworkState {
   connectionError: string | null;
   mySessionId: string | null;
   nickname: string;
+  localChatMessage: string;
+  localChatMessageAt: number;
   weather: WeatherType;
   weatherUpdatedAt: number;
   weatherLocation: string;
@@ -22,6 +24,7 @@ interface NetworkState {
   setConnected: (val: boolean, sessionId?: string) => void;
   setConnectionError: (err: string | null) => void;
   setNickname: (name: string) => void;
+  setLocalChatMessage: (message: string) => void;
   setWeather: (weather: WeatherType, updatedAt?: number, timezone?: string, temperatureC?: number | null) => void;
   setDeviceWeather: (weather: WeatherType, updatedAt: number, timezone: string, temperatureC: number | null) => void;
   useBosingakWeather: () => void;
@@ -37,6 +40,8 @@ export const useNetworkStore = create<NetworkState>((set) => ({
   connectionError: null,
   mySessionId: null,
   nickname: "",
+  localChatMessage: "",
+  localChatMessageAt: 0,
   weather: "CLEAR",
   weatherUpdatedAt: 0,
   weatherLocation: "보신각",
@@ -53,6 +58,7 @@ export const useNetworkStore = create<NetworkState>((set) => ({
     set({ isConnected: val, isConnecting: false, mySessionId: sessionId || null, connectionError: null }),
   setConnectionError: (err) => set({ connectionError: err, isConnecting: false }),
   setNickname: (nickname) => set({ nickname }),
+  setLocalChatMessage: (localChatMessage) => set({ localChatMessage, localChatMessageAt: Date.now() }),
   setWeather: (weather, weatherUpdatedAt = Date.now(), timezone = "Asia/Seoul", temperatureC) =>
     set((state) => {
       if (weatherUpdatedAt < state.serverWeatherUpdatedAt) return {};
@@ -100,6 +106,8 @@ export const useNetworkStore = create<NetworkState>((set) => ({
       isConnecting: false,
       connectionError: null,
       mySessionId: null,
+      localChatMessage: "",
+      localChatMessageAt: 0,
       weather: "CLEAR",
       weatherUpdatedAt: 0,
       weatherLocation: "보신각",

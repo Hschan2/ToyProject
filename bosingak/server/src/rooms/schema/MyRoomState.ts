@@ -32,6 +32,8 @@ export const Player = schema({
   isHoldingRope: t.boolean(),
   ropeIndex: t.int8(), // 잡지 않은 경우 -1, 줄 번호는 0~4
   hasCandle: t.boolean(),
+  chatMessage: t.string(),
+  chatMessageAt: t.number(),
 
   // 메타데이터
   joinedAt: t.number(),

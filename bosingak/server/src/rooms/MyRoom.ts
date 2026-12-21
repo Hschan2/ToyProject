@@ -44,6 +44,14 @@ interface BellSwingInputMessage {
   quality?: string;
 }
 
+const QUICK_CHAT_MESSAGES = new Set([
+  "안녕하세요",
+  "새해 복 많이 받으세요",
+  "반가워요",
+  "잘가요",
+  "잘자요",
+]);
+
 interface SwingSubmission {
   sessionId: string;
   nickname: string;
@@ -383,6 +391,13 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       player.nickname = sanitizeNickname(newNickname);
     });
 
+    this.onMessage("quick_chat", (client, message: unknown) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || typeof message !== "string" || !QUICK_CHAT_MESSAGES.has(message)) return;
+      player.chatMessage = message;
+      player.chatMessageAt = Date.now();
+    });
+
     // 상태 변경 메시지 등록(예: PRAYING, IDLE)
     this.onMessage("set_state", (client, newState: unknown) => {
       const player = this.state.players.get(client.sessionId);
@@ -652,6 +667,8 @@ export class MyRoom extends Room<{ state: MyRoomState; input: MoveInput }> {
       isHoldingRope: false,
       ropeIndex: -1,
       hasCandle: false,
+      chatMessage: "",
+      chatMessageAt: 0,
       joinedAt: Date.now(),
     });
 

@@ -8,6 +8,7 @@ import { RopeInteractionPrompt } from "./components/ui/RopeInteractionPrompt";
 import { BellTimingGame } from "./components/ui/BellTimingGame";
 import { PrayerActions } from "./components/ui/PrayerActions";
 import { CandleActions } from "./components/ui/CandleActions";
+import { QuickChat } from "./components/ui/QuickChat";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { useAudioStore } from "./store/useAudioStore";
 import { useBellStore } from "./store/useBellStore";
@@ -89,7 +90,7 @@ export const App: React.FC = () => {
         <div className="ui-overlay">
           <Header />
           <RopeInteractionPrompt />
-          <div className="camera-action-bar"><PrayerActions /><CandleActions /></div>
+          <div className="camera-action-bar"><PrayerActions /><CandleActions /><QuickChat /></div>
           <BellTimingGame />
           <div className="ui-bottom-bar"><ViewModeSelector /><AudioControl /></div>
         </div>

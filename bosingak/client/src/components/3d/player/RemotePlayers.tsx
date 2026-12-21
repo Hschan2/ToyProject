@@ -78,6 +78,8 @@ const SingleRemotePlayer: React.FC<{ player: RemotePlayerType }> = ({ player }) 
         nickname={player.nickname}
         state={displayState}
         isLocal={false}
+        chatMessage={player.chatMessage}
+        chatMessageAt={player.chatMessageAt}
       />
     </group>
   );

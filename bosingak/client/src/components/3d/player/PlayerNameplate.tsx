@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Html } from "@react-three/drei";
 import type { PlayerActionState } from "../../../types";
 
@@ -7,6 +7,8 @@ interface PlayerNameplateProps {
   state?: PlayerActionState | string;
   isLocal?: boolean;
   position?: [number, number, number];
+  chatMessage?: string;
+  chatMessageAt?: number;
 }
 
 export const PlayerNameplate: React.FC<PlayerNameplateProps> = ({
@@ -14,7 +16,26 @@ export const PlayerNameplate: React.FC<PlayerNameplateProps> = ({
   state = "IDLE",
   isLocal = false,
   position = [0, 2.35, 0],
+  chatMessage = "",
+  chatMessageAt = 0,
 }) => {
+  const [visibleMessage, setVisibleMessage] = useState("");
+
+  useEffect(() => {
+    if (!chatMessage || !chatMessageAt) {
+      setVisibleMessage("");
+      return;
+    }
+    const remaining = 4000 - (Date.now() - chatMessageAt);
+    if (remaining <= 0) {
+      setVisibleMessage("");
+      return;
+    }
+    setVisibleMessage(chatMessage);
+    const timer = window.setTimeout(() => setVisibleMessage(""), remaining);
+    return () => window.clearTimeout(timer);
+  }, [chatMessage, chatMessageAt]);
+
   const getStateBadge = () => {
     switch (state) {
       case "WALKING":
@@ -31,6 +52,7 @@ export const PlayerNameplate: React.FC<PlayerNameplateProps> = ({
   };
 
   return (
+    <>
     <Html
       position={position}
       center
@@ -54,5 +76,17 @@ export const PlayerNameplate: React.FC<PlayerNameplateProps> = ({
         </div>
       </div>
     </Html>
+    {visibleMessage && (
+      <Html
+        position={[position[0], position[1] + 0.52, position[2]]}
+        center
+        distanceFactor={16}
+        zIndexRange={[200, 100]}
+        style={{ pointerEvents: "none", userSelect: "none", whiteSpace: "nowrap" }}
+      >
+        <div className="player-chat-bubble">{visibleMessage}</div>
+      </Html>
+    )}
+    </>
   );
 };

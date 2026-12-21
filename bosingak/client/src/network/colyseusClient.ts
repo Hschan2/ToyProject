@@ -22,6 +22,8 @@ interface SyncedPlayerSchema {
   isHoldingRope?: boolean;
   ropeIndex?: number;
   hasCandle?: boolean;
+  chatMessage?: string;
+  chatMessageAt?: number;
   joinedAt?: number;
 }
 
@@ -101,6 +103,8 @@ class ColyseusClientManager {
             isHoldingRope: !!player.isHoldingRope,
             ropeIndex: player.ropeIndex ?? -1,
             hasCandle: !!player.hasCandle,
+            chatMessage: player.chatMessage || "",
+            chatMessageAt: player.chatMessageAt || 0,
             joinedAt: player.joinedAt || Date.now(),
           };
           useNetworkStore.getState().upsertPlayer(sessionId, remotePlayer);
@@ -277,6 +281,11 @@ class ColyseusClientManager {
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send nickname:", err);
     }
+  }
+
+  public sendQuickChat(message: string) {
+    if (!this.room) return;
+    this.room.send("quick_chat", message);
   }
 
   /**

@@ -19,6 +19,8 @@ export const LocalPlayer: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
   const keysRef = useKeyboardControls();
   const nickname = useNetworkStore((state) => state.nickname);
+  const chatMessage = useNetworkStore((state) => state.localChatMessage);
+  const chatMessageAt = useNetworkStore((state) => state.localChatMessageAt);
   const prayerType = usePrayerStore((state) => state.prayerType);
   const hasCandle = useCandleStore((state) => state.hasCandle);
   const isBellRinging = useBellStore((state) => state.isBellRinging);
@@ -233,6 +235,8 @@ export const LocalPlayer: React.FC = () => {
         nickname={nickname || "관람객"}
         state={actionState}
         isLocal
+        chatMessage={chatMessage}
+        chatMessageAt={chatMessageAt}
       />
     </group>
   );

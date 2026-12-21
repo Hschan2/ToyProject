@@ -21,6 +21,8 @@ export interface RemotePlayer {
   isHoldingRope: boolean;
   ropeIndex: number;
   hasCandle: boolean;
+  chatMessage: string;
+  chatMessageAt: number;
   joinedAt: number;
 }
 
