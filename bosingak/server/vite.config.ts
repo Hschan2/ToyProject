@@ -2,6 +2,14 @@ import { defineConfig } from "vite";
 import { colyseus } from "colyseus/vite";
 
 export default defineConfig(({ mode }) => ({
+  server: {
+    port: 5174,
+    strictPort: true,
+    cors: {
+      origin: "http://localhost:5173",
+      credentials: true,
+    },
+  },
   build: { outDir: "dist/client" },
   plugins: [
     // 플러그인은 두 번째 빌드 환경(dist/server)도 등록하므로 `vite build`는 양쪽을 모두 빌드한다.
