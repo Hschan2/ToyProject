@@ -93,7 +93,7 @@ class ColyseusClientManager {
         const syncPlayer = () => {
           const remotePlayer: RemotePlayer = {
             sessionId,
-            nickname: player.nickname || "관람객",
+            nickname: player.nickname || "친구",
             x: player.x || 0,
             y: player.y || 0,
             z: player.z || 0,
@@ -107,6 +107,9 @@ class ColyseusClientManager {
             chatMessageAt: player.chatMessageAt || 0,
             joinedAt: player.joinedAt || Date.now(),
           };
+          if (sessionId === this.room?.sessionId && player.nickname) {
+            useNetworkStore.getState().setNickname(player.nickname);
+          }
           useNetworkStore.getState().upsertPlayer(sessionId, remotePlayer);
         };
 
@@ -120,7 +123,7 @@ class ColyseusClientManager {
             if (player.isHoldingRope && typeof player.ropeIndex === "number" && player.ropeIndex >= 0) {
               useBellStore.getState().setOccupant(player.ropeIndex, {
                 sessionId,
-                nickname: player.nickname || "관람객",
+                nickname: player.nickname || "친구",
               });
             } else {
               useBellStore.getState().clearOccupantBySession(sessionId);
@@ -163,7 +166,7 @@ class ColyseusClientManager {
             const player = useNetworkStore.getState().players.get(message.sessionId);
             useBellStore.getState().setOccupant(message.ropeIndex, {
               sessionId: message.sessionId,
-              nickname: player?.nickname || "관람객",
+              nickname: player?.nickname || "친구",
             });
           } else if (message.action === "release") {
             useBellStore.getState().clearOccupantBySession(message.sessionId);
@@ -278,6 +281,7 @@ class ColyseusClientManager {
     if (!this.room) return;
     try {
       this.room.send("set_nickname", newNickname);
+      useNetworkStore.getState().setNickname(newNickname);
     } catch (err) {
       console.error("[ColyseusClientManager] Failed to send nickname:", err);
     }

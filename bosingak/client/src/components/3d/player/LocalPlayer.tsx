@@ -232,7 +232,7 @@ export const LocalPlayer: React.FC = () => {
         isBellRinging={isBellRinging}
       />
       <PlayerNameplate
-        nickname={nickname || "관람객"}
+        nickname={nickname || "친구"}
         state={actionState}
         isLocal
         chatMessage={chatMessage}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNetworkStore } from "../../store/useNetworkStore";
 import { useUIStore } from "../../store/useUIStore";
 import { colyseusManager } from "../../network/colyseusClient";
@@ -9,9 +9,16 @@ export const ConnectionModal: React.FC = () => {
   const { isConnected, isConnecting, connectionError, nickname } = useNetworkStore();
 
   const [inputName, setInputName] = useState(
-    () => nickname || `관람객_${Math.floor(1000 + Math.random() * 9000)}`
+    () => nickname || `친구_${Math.floor(1 + Math.random() * 99)}`
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (showNicknameModal) {
+      setInputName(nickname || `친구_${Math.floor(1 + Math.random() * 99)}`);
+      setValidationError(null);
+    }
+  }, [showNicknameModal, nickname]);
 
   if (!showNicknameModal) return null;
 
@@ -26,6 +33,13 @@ export const ConnectionModal: React.FC = () => {
     }
 
     const clean = sanitizeInput(inputName);
+    if (isConnected) {
+      colyseusManager.sendNickname(clean);
+      useNetworkStore.getState().setNickname(clean);
+      setShowNicknameModal(false);
+      return;
+    }
+
     const success = await colyseusManager.connect(clean);
     if (success) {
       setShowNicknameModal(false);
@@ -49,7 +63,7 @@ export const ConnectionModal: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="modal-body">
           <label className="input-label" htmlFor="nickname-input">
-            관람객 닉네임 설정 (최대 12자)
+            닉네임 설정 (최대 12자)
           </label>
           <input
             id="nickname-input"

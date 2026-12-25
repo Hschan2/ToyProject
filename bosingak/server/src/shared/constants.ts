@@ -40,7 +40,7 @@ export type WeatherType = "CLEAR" | "CLOUDY" | "RAIN" | "SNOW";
 
 export const VALID_WEATHER_TYPES = new Set<string>(["CLEAR", "CLOUDY", "RAIN", "SNOW"]);
 
-export const DEFAULT_NICKNAME_PREFIX = "관람객";
+export const DEFAULT_NICKNAME_PREFIX = "친구";
 export const MAX_NICKNAME_LENGTH = 12;
 export const BELL_STRIKE_AUTO_RELEASE_MS = 1800;
 export const WEATHER_REFRESH_INTERVAL_MS = 10 * 60 * 1000;

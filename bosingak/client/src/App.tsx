@@ -44,7 +44,7 @@ export const App: React.FC = () => {
     };
   }, []);
   useEffect(() => {
-    colyseusManager.connect(`관람객_${Math.floor(1000 + Math.random() * 9000)}`);
+    colyseusManager.connect(`친구_${Math.floor(1 + Math.random() * 99)}`);
     return () => colyseusManager.disconnect();
   }, []);
 

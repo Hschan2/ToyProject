@@ -71,7 +71,7 @@ export const PlayerNameplate: React.FC<PlayerNameplateProps> = ({
           ) : (
             <span className="nameplate-icon">👤</span>
           )}
-          <span className="nameplate-name">{nickname || "관람객"}</span>
+          <span className="nameplate-name">{nickname || "친구"}</span>
           {getStateBadge()}
         </div>
       </div>

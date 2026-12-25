@@ -4,7 +4,7 @@ import { useUIStore } from "../../store/useUIStore";
 import { fetchCurrentWeather } from "../../utils/weather";
 
 export const Header: React.FC = () => {
-  const { isConnected, isConnecting, players, nickname, weather, weatherUpdatedAt, weatherLocation, weatherTimezone, weatherTemperatureC, weatherSource } = useNetworkStore();
+  const { isConnected, isConnecting, players, nickname, weather, weatherUpdatedAt, weatherTimezone, weatherTemperatureC, weatherSource } = useNetworkStore();
   const setShowNicknameModal = useUIStore((state) => state.setShowNicknameModal);
 
   const [timeString, setTimeString] = useState<string>("");
@@ -79,12 +79,12 @@ export const Header: React.FC = () => {
         {/* 실시간 시계 */}
         <div className="time-badge">
           <span className="time-icon">🌙</span>
-          <span className="time-text">{weatherLocation} {timeString}</span>
+          <span className="time-text">{timeString}</span>
         </div>
 
-        <div className="time-badge" title={weatherUpdatedAt ? `${weatherLocation} 실시간 날씨 · 갱신 ${new Date(weatherUpdatedAt).toLocaleTimeString("ko-KR", { timeZone: weatherTimezone })}` : `${weatherLocation} 날씨 정보를 기다리는 중`}>
+        <div className="time-badge" title={weatherUpdatedAt ? `실시간 날씨 · 갱신 ${new Date(weatherUpdatedAt).toLocaleTimeString("ko-KR", { timeZone: weatherTimezone })}` : "날씨 정보를 기다리는 중"}>
           <span aria-hidden="true">{weather === "RAIN" ? "🌧️" : weather === "SNOW" ? "❄️" : weather === "CLOUDY" ? "☁️" : "☀️"}</span>
-          <span className="time-text">{weatherLocation} {weatherLabel}{weatherTemperatureC === null ? "" : ` ${Math.round(weatherTemperatureC)}°`}</span>
+          <span className="time-text">{weatherLabel}{weatherTemperatureC === null ? "" : ` ${Math.round(weatherTemperatureC)}°`}</span>
         </div>
 
         <button
@@ -107,7 +107,7 @@ export const Header: React.FC = () => {
           <span className="status-dot" />
           <span className="status-text">
             {isConnected
-              ? `${nickname || "관람객"} (동시 접속 ${totalPlayers}명)`
+              ? `${nickname || "친구"} (동시 접속 ${totalPlayers}명)`
               : isConnecting
               ? "서버 연결 중..."
               : "오프라인 뷰어 (클릭하여 서버 접속)"}
