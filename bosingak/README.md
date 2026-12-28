@@ -1,16 +1,53 @@
-# 보신각 멀티플레이 MVP
+# 보신각 (BOSINGAK)
 
-브라우저에서 보신각 공간을 함께 둘러보고, 종 치기와 기도·촛불 기능을 체험하는 멀티플레이 웹 프로젝트입니다.
+보신각 광장을 함께 둘러보고, 다른 사람들과 종 치기와 기도·촛불을 체험하는 브라우저 기반 3D 멀티플레이 프로젝트입니다.
 
-## 구성
+## 화면 미리보기
 
-- `client/`: React, Three.js, Vite 클라이언트
-- `server/`: Colyseus 멀티플레이 서버 및 100명 부하 테스트 도구
-- 종 치기 참여자는 최대 5명이며, 한 방은 최대 100명까지 받도록 설정되어 있습니다.
+![보신각 멀티플레이 화면 미리보기](bosingak_main.gif)
+
+## 구현된 기능
+
+- React, TypeScript, Three.js 기반 3D 보신각과 밤하늘, 주변 조명
+- WASD/방향키 이동, Shift 달리기, 마우스 시점 조작, 여러 카메라 시점
+- Colyseus 멀티플레이: 플레이어 위치·방향·행동 상태와 빠른 대화 공유
+- 최대 5명이 참여하는 종 치기: 줄 잡기, 타이밍 입력, 종 애니메이션과 종소리
+- 기도하기와 촛불 들기/내려놓기, 다른 플레이어에게 행동 및 촛불 표시
+- 서울 현재 날씨 및 시각 표시, 비·눈 효과와 날씨 환경음
+- 접속자 수와 서버 연결 상태 표시
+
+## 개발 중 확인한 문제와 해결
+
+| 문제 | 해결 |
+|---|---|
+| 개발 서버를 함께 실행할 때 포트가 겹치거나 접속 주소가 혼란스러웠습니다. | 클라이언트 Vite 포트를 `5173`, 서버 개발 포트를 `5174`로 고정하고, 서버 개발 서버에서 클라이언트 origin을 허용하도록 CORS를 설정했습니다. Colyseus 웹소켓은 별도 기본 포트 `2567`을 사용합니다. |
+| 연결된 상태에서 닉네임을 바꾸면 입력창이나 내 플레이어 표시가 이전 이름으로 남을 수 있었습니다. | 닉네임 변경을 서버에 전달하고, 로컬 상태도 즉시 갱신하며, 서버 상태 변경을 다시 동기화하도록 처리했습니다. 닉네임 창을 열 때 현재 이름을 입력값에 반영합니다. |
+| 종을 친 플레이어가 서버의 종 울림 알림까지 다시 처리하면 자기 화면에서 종소리와 애니메이션이 중복될 수 있었습니다. | 알림이 본인에게서 온 것인지 구분해 본인은 진행 횟수만 동기화하고, 다른 플레이어 화면에서만 종 울림 효과를 재생합니다. 완료 후 자동 줄 놓기도 현재 방의 플레이어 상태를 확인하도록 했습니다. |
+| 줄을 잡은 뒤 캐릭터가 종을 향하지 않는 경우가 있었습니다. | 줄 위치에 배치할 때 캐릭터 회전값을 종 방향에 맞췄습니다. |
+
+## 조작법
+
+| 조작 | 동작 |
+|---|---|
+| `W` `A` `S` `D` 또는 방향키 | 이동 |
+| `Shift` | 달리기 |
+| 마우스 | 시점 회전 |
+| `E` | 가까운 종 줄 잡기 또는 놓기 |
+| `Esc` | 줄 놓기 |
+
+종 치기는 줄을 잡은 뒤 화면의 타이밍 UI를 따라 진행합니다. 화면의 버튼으로 기도, 촛불, 빠른 대화, 카메라 시점과 사운드를 조작할 수 있습니다.
+
+## 프로젝트 구성
+
+- `client/`: React, TypeScript, React Three Fiber 클라이언트
+- `server/`: Colyseus 멀티플레이 서버, 방 상태 및 부하 테스트 도구
+- `development_plan.md`: 구현 항목과 개발 일정 체크리스트
 
 ## 로컬 실행
 
-서버와 클라이언트 의존성을 각각 설치한 뒤 두 개발 서버를 실행합니다.
+Node.js 22 이상이 필요합니다. 서버와 클라이언트를 각각 실행합니다.
+
+터미널 1:
 
 ```sh
 cd server
@@ -18,27 +55,49 @@ npm ci
 npm start
 ```
 
+터미널 2:
+
 ```sh
 cd client
 npm ci
 npm run dev
 ```
 
-클라이언트는 기본적으로 현재 호스트의 2567 포트에 연결합니다. 다른 서버를 쓸 때 `client/.env.local`에 `VITE_SERVER_URL=ws://localhost:2567`을 설정할 수 있습니다.
+클라이언트는 기본적으로 현재 호스트의 2567 포트에 연결합니다. 다른 서버를 사용할 때는 `client/.env.local`에 다음 값을 설정하세요.
+
+```env
+VITE_SERVER_URL=ws://localhost:2567
+```
+
+환경 변수 예시는 [`client/.env.example`](client/.env.example)에 있습니다.
+
+## 검증
+
+```sh
+cd client
+npm test
+npm run build
+```
+
+```sh
+cd server
+npm test
+npm run build
+```
+
+서버가 실행 중일 때 부하 테스트를 시작할 수 있습니다.
+
+```sh
+cd server
+npm run loadtest -- --numClients 100 --endpoint ws://127.0.0.1:2567
+```
+
+설정상 한 방은 최대 100명까지 수용합니다. 실제 100명 동시 접속 성능은 배포 환경에서 부하 테스트를 수행한 뒤 결과를 별도로 기록해야 합니다.
 
 ## 배포
 
-- 클라이언트는 Vercel 프로젝트의 Root Directory를 `client`로, Build Command를 `npm run build`, Output Directory를 `dist`로 설정합니다. 환경 변수 `VITE_SERVER_URL`에 서버의 `wss://` 주소를 입력합니다.
-- 서버는 Railway 프로젝트의 Root Directory를 `server`로 설정하고 Dockerfile 배포를 사용합니다. `/health`가 상태 확인 경로입니다.
-- 웹소켓은 HTTPS 클라이언트에서 `wss://`를 사용해야 합니다. 서버 한 대가 한 방의 상태를 관리하므로 여러 인스턴스로 확장할 때는 Colyseus presence/driver 구성이 먼저 필요합니다.
+- 클라이언트: Vercel Root Directory를 `client`, Build Command를 `npm run build`, Output Directory를 `dist`로 설정하고 `VITE_SERVER_URL`에 서버의 `wss://` 주소를 지정합니다.
+- 서버: Railway Root Directory를 `server`로 설정하고 Dockerfile 배포를 사용합니다. 상태 확인 경로는 `/health`입니다.
+- 상세 절차: [클라이언트 배포 안내](client/DEPLOYMENT.md), [서버 배포 안내](server/DEPLOYMENT.md)
 
-세부 절차는 [클라이언트 배포 안내](client/DEPLOYMENT.md), [서버 배포 안내](server/DEPLOYMENT.md)를 참고하세요.
-
-## 검증 및 부하 측정
-
-```sh
-cd client && npm test && npm run build
-cd ../server && npm test && npm run build
-```
-
-서버를 실행한 상태에서 `cd server && npm run loadtest -- --numClients 100 --endpoint ws://127.0.0.1:2567`로 100개 연결을 시도할 수 있습니다. 실제 100명 성능 검증은 호스팅 환경과 부하 테스트 결과를 함께 기록해야 완료로 볼 수 있습니다.
+HTTPS로 배포한 클라이언트는 웹소켓 연결에 `wss://` 주소를 사용해야 합니다. 여러 서버 인스턴스로 확장하려면 Colyseus presence/driver 구성이 필요합니다.
