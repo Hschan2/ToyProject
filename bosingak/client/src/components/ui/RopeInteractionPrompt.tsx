@@ -3,10 +3,15 @@ import { useBellStore } from "../../store/useBellStore";
 import { ROPE_CONFIGS, MAX_ROPES } from "../../constants";
 import { colyseusManager } from "../../network/colyseusClient";
 
+interface RopeInteractionPromptProps {
+  isDismissed?: boolean;
+  onDismiss?: () => void;
+}
+
 /**
  * DAY 9: 플레이어가 종 줄 가까이 가면 상황에 맞는 상호작용 안내를 표시한다.
  */
-export const RopeInteractionPrompt: React.FC = () => {
+export const RopeInteractionPrompt: React.FC<RopeInteractionPromptProps> = ({ isDismissed = false, onDismiss }) => {
   const nearbyRopeIndex = useBellStore((state) => state.nearbyRopeIndex);
   const isHoldingRope = useBellStore((state) => state.isHoldingRope);
   const occupiedRopes = useBellStore((state) => state.occupiedRopes);
@@ -15,6 +20,7 @@ export const RopeInteractionPrompt: React.FC = () => {
 
   // 이미 줄을 잡았거나 줄 근처에 없으면 안내를 표시하지 않음
   if (isHoldingRope) return null;
+  if (isDismissed) return null;
   if (nearbyRopeIndex === null) {
     return ropeRejectionMessage ? <div className="rope-prompt-error" role="status">{ropeRejectionMessage}</div> : null;
   }
@@ -41,6 +47,7 @@ export const RopeInteractionPrompt: React.FC = () => {
           <span className="rope-count-badge">
             참여 인원 {occupiedCount} / {MAX_ROPES}명
           </span>
+          <button type="button" className="rope-prompt-dismiss" onClick={onDismiss} aria-label="줄 안내 닫기">닫기</button>
         </div>
 
         <div className="rope-prompt-body">
@@ -63,10 +70,12 @@ export const RopeInteractionPrompt: React.FC = () => {
             </div>
           ) : (
             <button className="prompt-action-btn" onClick={handleGrabClick}>
-              <span className="key-badge">E</span>
+              <span className="key-badge desktop-interaction-badge">E</span>
+              <span className="key-badge touch-interaction-badge">탭</span>
               <div className="btn-text">
                 <strong>{rope.label} 잡기</strong>
-                <span>클릭하거나 [E] 키를 눌러 타종에 참여하세요</span>
+                <span className="desktop-interaction-hint">클릭하거나 [E] 키를 눌러 타종에 참여하세요</span>
+                <span className="touch-interaction-hint">버튼을 눌러 타종에 참여하세요</span>
               </div>
             </button>
           )}

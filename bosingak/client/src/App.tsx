@@ -18,10 +18,16 @@ import { soundManager } from "./audio/SoundManager";
 import { ROPE_CONFIGS, ROPE_INTERACTION_RADIUS } from "./constants";
 import { localPlayerState } from "./components/3d/player/localPlayerState";
 import { fetchCurrentWeather } from "./utils/weather";
+import { TouchMovementControls } from "./components/ui/TouchMovementControls";
 import "./App.css";
 
 export const App: React.FC = () => {
+  const [isRopePromptDismissed, setIsRopePromptDismissed] = React.useState(false);
   const isBellRinging = useBellStore((state) => state.isBellRinging);
+  const isHoldingRope = useBellStore((state) => state.isHoldingRope);
+  const nearbyRopeIndex = useBellStore((state) => state.nearbyRopeIndex);
+
+  useEffect(() => setIsRopePromptDismissed(false), [nearbyRopeIndex]);
   const weather = useNetworkStore((state) => state.weather);
   const weatherAudioEnabled = useAudioStore((state) => state.isWeatherAudioEnabled);
 
@@ -89,7 +95,8 @@ export const App: React.FC = () => {
         <div className="canvas-wrapper"><BosingakCanvas isRinging={isBellRinging} /></div>
         <div className="ui-overlay">
           <Header />
-          <RopeInteractionPrompt />
+          {!isHoldingRope && (nearbyRopeIndex === null || isRopePromptDismissed) && <TouchMovementControls />}
+          <RopeInteractionPrompt onDismiss={() => setIsRopePromptDismissed(true)} isDismissed={isRopePromptDismissed} />
           <div className="camera-action-bar"><PrayerActions /><CandleActions /><QuickChat /></div>
           <BellTimingGame />
           <div className="ui-bottom-bar"><ViewModeSelector /><AudioControl /></div>

@@ -13,6 +13,7 @@ import { DEFAULT_PALETTES } from "./characterPalettes";
 import { PlayerNameplate } from "./PlayerNameplate";
 import { useCandleStore } from "../../../store/useCandleStore";
 import { localPlayerState } from "./localPlayerState";
+import { touchMovementState } from "../../ui/TouchMovementControls";
 import type { PlayerActionState } from "../../../types";
 
 export const LocalPlayer: React.FC = () => {
@@ -99,10 +100,10 @@ export const LocalPlayer: React.FC = () => {
       let inputForward = 0;
       let inputRight = 0;
 
-      if (keys.forward) inputForward += 1;
-      if (keys.backward) inputForward -= 1;
-      if (keys.right) inputRight += 1;
-      if (keys.left) inputRight -= 1;
+      if (keys.forward || touchMovementState.forward) inputForward += 1;
+      if (keys.backward || touchMovementState.backward) inputForward -= 1;
+      if (keys.right || touchMovementState.right) inputRight += 1;
+      if (keys.left || touchMovementState.left) inputRight -= 1;
 
       const hasInput = inputForward !== 0 || inputRight !== 0;
 
