@@ -15,23 +15,38 @@ interface CharacterModelProps {
 
 const UPPER_BODY_PIVOT_Y = 0.55;
 
-/** 촛불을 두 손으로 감싸 쥐는 양팔 목표 포즈로 보간한다. */
-function applyCandleHoldingArms(
+const CANDLE_ARM_POSE = {
+  x: 0.26,
+  z: 0.12,
+  rotX: -1.25,
+  rotZ: 0.5,
+} as const;
+
+const PRAYING_ARM_POSE = {
+  x: 0.26,
+  z: 0.12,
+  rotX: -1.3,
+  rotZ: 0.52,
+} as const;
+
+/** 두 손을 몸 앞에서 모으는 양팔 목표 포즈(촛불 들기, 기도)로 보간한다. */
+function applyGatheredArms(
   leftArm: THREE.Group,
   rightArm: THREE.Group,
-  blend: number
+  blend: number,
+  pose: { x: number; z: number; rotX: number; rotZ: number } = CANDLE_ARM_POSE
 ) {
-  leftArm.position.x = THREE.MathUtils.lerp(leftArm.position.x, -0.26, blend);
-  leftArm.position.z = THREE.MathUtils.lerp(leftArm.position.z, 0.12, blend);
-  leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -1.25, blend);
+  leftArm.position.x = THREE.MathUtils.lerp(leftArm.position.x, -pose.x, blend);
+  leftArm.position.z = THREE.MathUtils.lerp(leftArm.position.z, pose.z, blend);
+  leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, pose.rotX, blend);
   leftArm.rotation.y = THREE.MathUtils.lerp(leftArm.rotation.y, 0, blend);
-  leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0.5, blend);
+  leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, pose.rotZ, blend);
 
-  rightArm.position.x = THREE.MathUtils.lerp(rightArm.position.x, 0.26, blend);
-  rightArm.position.z = THREE.MathUtils.lerp(rightArm.position.z, 0.12, blend);
-  rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -1.25, blend);
+  rightArm.position.x = THREE.MathUtils.lerp(rightArm.position.x, pose.x, blend);
+  rightArm.position.z = THREE.MathUtils.lerp(rightArm.position.z, pose.z, blend);
+  rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, pose.rotX, blend);
   rightArm.rotation.y = THREE.MathUtils.lerp(rightArm.rotation.y, 0, blend);
-  rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -0.5, blend);
+  rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, -pose.rotZ, blend);
 }
 
 /**
@@ -88,7 +103,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.position.z = 0;
 
       if (hasCandle) {
-        applyCandleHoldingArms(leftArmRef.current, rightArmRef.current, armBlend);
+        applyGatheredArms(leftArmRef.current, rightArmRef.current, armBlend);
       } else {
         leftArmRef.current.position.x = -0.3;
         leftArmRef.current.position.z = 0;
@@ -124,18 +139,14 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       rightLegRef.current.rotation.x = 0;
       rightLegRef.current.position.z = 0;
 
-      // 기도 종류에 따른 작은 자세 차이를 다른 플레이어도 볼 수 있게 한다.
+      // 촛불 들기와 동일하게 가슴 앞에서 양손을 마주 대어 모은다.
       const poseBlend = 1 - Math.exp(-dt * 5);
-      leftArmRef.current.position.x = THREE.MathUtils.lerp(leftArmRef.current.position.x, -0.34, poseBlend);
-      leftArmRef.current.position.z = THREE.MathUtils.lerp(leftArmRef.current.position.z, 0, poseBlend);
-      rightArmRef.current.position.x = THREE.MathUtils.lerp(rightArmRef.current.position.x, 0.34, poseBlend);
-      rightArmRef.current.position.z = THREE.MathUtils.lerp(rightArmRef.current.position.z, 0, poseBlend);
-      leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, -0.9, poseBlend);
-      rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, -0.9, poseBlend);
-      leftArmRef.current.rotation.y = THREE.MathUtils.lerp(leftArmRef.current.rotation.y, 0.08, poseBlend);
-      rightArmRef.current.rotation.y = THREE.MathUtils.lerp(rightArmRef.current.rotation.y, -0.08, poseBlend);
-      leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, 0.12, poseBlend);
-      rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, -0.12, poseBlend);
+      applyGatheredArms(
+        leftArmRef.current,
+        rightArmRef.current,
+        poseBlend,
+        hasCandle ? CANDLE_ARM_POSE : PRAYING_ARM_POSE
+      );
 
       const breathPhase = idlePhaseRef.current * 1.5;
       bodyRef.current.position.y = 0;
@@ -213,7 +224,7 @@ export const CharacterModel: React.FC<CharacterModelProps> = ({
       upperBodyRef.current.rotation.z = 0;
 
       if (hasCandle) {
-        applyCandleHoldingArms(leftArmRef.current, rightArmRef.current, armBlend);
+        applyGatheredArms(leftArmRef.current, rightArmRef.current, armBlend);
       } else {
         leftArmRef.current.position.x = THREE.MathUtils.lerp(leftArmRef.current.position.x, -0.3, armBlend);
         leftArmRef.current.position.z = THREE.MathUtils.lerp(leftArmRef.current.position.z, 0, armBlend);
