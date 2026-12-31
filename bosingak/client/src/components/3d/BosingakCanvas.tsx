@@ -17,6 +17,7 @@ import { RemotePlayers } from "./player/RemotePlayers";
 import { localPlayerState } from "./player/localPlayerState";
 import { useNetworkStore } from "../../store/useNetworkStore";
 import { WeatherEffects } from "./WeatherEffects";
+import { getSeoulDaylight, getSeoulPreviewTimestamp, getSolarArcProgress } from "../../utils/sunrise";
 
 interface BosingakCanvasProps {
   isRinging?: boolean;
@@ -84,18 +85,22 @@ const CameraController: React.FC = () => {
  */
 export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = false }) => {
   const weather = useNetworkStore((state) => state.weather);
-  const weatherTimezone = useNetworkStore((state) => state.weatherTimezone);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const sunrisePreview = typeof window === "undefined"
+    ? null
+    : new URLSearchParams(window.location.search).get("sunrisePreview");
+  const previewTimestamp = sunrisePreview ? getSeoulPreviewTimestamp(new Date(), sunrisePreview) : null;
+  const [nowMs, setNowMs] = useState(() => {
+    const current = new Date();
+    return previewTimestamp ?? current.getTime();
+  });
   useEffect(() => {
+    if (previewTimestamp !== null) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
     return () => window.clearInterval(timer);
-  }, []);
-  const hour = useMemo(() => {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: weatherTimezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(nowMs));
-    const hourPart = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
-    const minutePart = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
-    return hourPart + minutePart / 60;
-  }, [weatherTimezone, nowMs]);
+  }, [previewTimestamp]);
+  const solarDaylight = useMemo(() => getSeoulDaylight(new Date(nowMs)), [nowMs]);
+  const now = new Date(nowMs);
+  const sunIsUp = now >= solarDaylight.sunrise && now <= solarDaylight.sunset;
   return (
     <Canvas
       shadows
@@ -108,8 +113,8 @@ export const BosingakCanvas: React.FC<BosingakCanvasProps> = ({ isRinging = fals
       style={{ width: "100%", height: "100%", position: "absolute", top: 0, left: 0 }}
     >
       <CameraController />
-      <NightSky weather={weather} hour={hour} />
-      <Lighting weather={weather} hour={hour} />
+      <NightSky weather={weather} daylight={solarDaylight.progress} solarArc={getSolarArcProgress(solarDaylight.progress)} sunriseGlow={solarDaylight.sunriseGlow} sunIsUp={sunIsUp} />
+      <Lighting weather={weather} daylight={solarDaylight.progress} solarArc={getSolarArcProgress(solarDaylight.progress)} sunriseGlow={solarDaylight.sunriseGlow} />
       <Ground weather={weather} />
       <WeatherEffects weather={weather} />
       <Belfry />

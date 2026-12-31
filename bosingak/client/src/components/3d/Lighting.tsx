@@ -1,23 +1,25 @@
 import React from "react";
+import * as THREE from "three";
 import type { WeatherType } from "../../types";
 
 /**
  * 보신각의 밤 분위기를 위한 조명과 그림자를 설정한다.
  * 차가운 달빛과 전통 누각의 따뜻한 등불빛을 함께 표현한다.
  */
-export const Lighting: React.FC<{ weather?: WeatherType; hour?: number }> = ({ weather = "CLEAR", hour = 22 }) => {
-  const daylight = Math.min(1, Math.max(0, (hour - 5) / 2), Math.max(0, (19 - hour) / 2));
+export const Lighting: React.FC<{ weather?: WeatherType; daylight?: number; solarArc?: number; sunriseGlow?: number }> = ({ weather = "CLEAR", daylight = 0, solarArc = daylight, sunriseGlow = 0 }) => {
+  const sunStrength = Math.sin(solarArc * Math.PI);
+  const dayBlend = Math.min(1, sunStrength * 1.5);
   const cloudFactor = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW" ? 0.82 : 1;
   return (
     <group name="SceneLighting">
       {/* 1. 차가운 달빛을 기본으로 한 주변광 */}
-      <ambientLight color={daylight > 0.5 ? "#fff1d6" : "#9bb8e0"} intensity={(daylight > 0.5 ? 1.8 : 2.6) * cloudFactor} />
+      <ambientLight color={new THREE.Color("#9bb8e0").lerp(new THREE.Color("#fff1d6"), dayBlend).lerp(new THREE.Color("#ff9b75"), sunriseGlow * (1 - dayBlend))} intensity={(2.6 - dayBlend * 0.8 + sunriseGlow * 0.25) * cloudFactor} />
 
       {/* 2. 달 위치에서 비추며 그림자를 만드는 방향광 */}
       <directionalLight
         position={[28, 38, -32]}
-        color={daylight > 0.5 ? "#ffe2ad" : "#a9c2e6"}
-        intensity={(daylight > 0.5 ? 2.4 : 2.8) * cloudFactor}
+        color={new THREE.Color("#a9c2e6").lerp(new THREE.Color("#ffe2ad"), dayBlend).lerp(new THREE.Color("#ff805c"), sunriseGlow * (1 - dayBlend))}
+        intensity={(0.65 + sunStrength * 2.2) * cloudFactor}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}

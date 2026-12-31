@@ -49,12 +49,16 @@ function createMoonTexture(): THREE.CanvasTexture | null {
 /**
  * 깊은 밤하늘과 달무리, 반짝이는 별을 표현한다.
  */
-export const NightSky: React.FC<{ weather?: WeatherType; hour?: number }> = ({ weather = "CLEAR", hour = 22 }) => {
+export const NightSky: React.FC<{ weather?: WeatherType; daylight?: number; solarArc?: number; sunriseGlow?: number; sunIsUp?: boolean }> = ({ weather = "CLEAR", daylight = 0, solarArc = daylight, sunriseGlow = 0, sunIsUp = false }) => {
   const moonTexture = useMemo(() => createMoonTexture(), []);
-  const daylight = Math.min(1, Math.max(0, (hour - 5) / 2), Math.max(0, (19 - hour) / 2));
-  const skyColor = new THREE.Color("#060913").lerp(new THREE.Color("#668bb7"), daylight);
-  const isDay = daylight > 0.8;
+  const sunStrength = Math.sin(solarArc * Math.PI);
+  const skyColor = new THREE.Color("#060913")
+    .lerp(new THREE.Color("#668bb7"), Math.min(1, sunStrength * 1.6))
+    .lerp(new THREE.Color("#ed8067"), Math.min(0.78, sunriseGlow * (1 - Math.min(1, sunStrength * 1.5))));
+  const isDay = sunStrength > 0.58;
   const isCloudy = weather === "CLOUDY" || weather === "RAIN" || weather === "SNOW";
+  const moonSetting = Math.min(1, Math.max(0, daylight / 0.12));
+  const moonOpacity = 1 - moonSetting;
 
   // 남동쪽 하늘 높이 위치한 달
   const moonPosition: [number, number, number] = [28, 38, -32];
@@ -81,14 +85,27 @@ export const NightSky: React.FC<{ weather?: WeatherType; hour?: number }> = ({ w
         speed={1.2}
       />}
 
+      {sunIsUp && <group position={[Math.cos(solarArc * Math.PI) * 48, Math.max(0.35, sunStrength * 34), -48]}>
+        <mesh>
+          <sphereGeometry args={[3.1, 24, 24]} />
+          <meshBasicMaterial color="#ffd37a" />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[5.8, 24, 24]} />
+          <meshBasicMaterial color="#ffae54" transparent opacity={0.18} depthWrite={false} />
+        </mesh>
+      </group>}
+
       {/* 3. 빛나는 보름달 */}
-      {!isDay && <group position={moonPosition}>
+      {!isDay && moonOpacity > 0 && <group position={[moonPosition[0], 38 - moonSetting * 44, moonPosition[2]]}>
         {/* 달 구체 본체 */}
         <mesh>
           <sphereGeometry args={[4.2, 32, 32]} />
           <meshBasicMaterial
             map={moonTexture || undefined}
             color="#fff8e6"
+            transparent
+            opacity={moonOpacity}
           />
         </mesh>
 
@@ -98,7 +115,7 @@ export const NightSky: React.FC<{ weather?: WeatherType; hour?: number }> = ({ w
           <meshBasicMaterial
             color="#ffecc7"
             transparent
-            opacity={0.22}
+            opacity={0.22 * moonOpacity}
             blending={THREE.AdditiveBlending}
             side={THREE.DoubleSide}
           />
@@ -108,7 +125,7 @@ export const NightSky: React.FC<{ weather?: WeatherType; hour?: number }> = ({ w
           <meshBasicMaterial
             color="#ffe0a3"
             transparent
-            opacity={0.10}
+            opacity={0.10 * moonOpacity}
             blending={THREE.AdditiveBlending}
             side={THREE.DoubleSide}
           />
